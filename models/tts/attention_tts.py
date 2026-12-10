@@ -183,6 +183,8 @@ class AttentionTTSModel(nn.Module):
         """Autoregressively synthesize English text into waveform [1, T_audio]."""
         was_training = self.training
         self.eval()
+        # Tacotron-style PreNet dropout stays active during inference
+        self.prenet.train()
         device = next(self.parameters()).device
         clean = text.strip()
         if not clean:
