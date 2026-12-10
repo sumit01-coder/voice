@@ -81,13 +81,13 @@ def mel_to_waveform_griffin_lim(
     sample_rate: int = 22050,
     n_fft: int = 1024,
     hop_length: int = 256,
-    n_iter: int = 32,
+    n_iter: int = 60,
 ) -> torch.Tensor:
     """Invert log-Mel spectrogram [B, n_mels, T_mel] to waveform [B, T_audio] via Griffin-Lim."""
     import math
 
     device = log_mel.device
-    batch_size, n_mels, _ = log_mel.shape
+    _, n_mels, _ = log_mel.shape
     n_freqs = n_fft // 2 + 1
 
     freqs = torch.linspace(0.0, sample_rate / 2.0, n_freqs, device=device)
@@ -100,10 +100,10 @@ def mel_to_waveform_griffin_lim(
         down = (hi - freqs) / (hi - mid + 1e-8)
         fb[i] = torch.clamp(torch.min(up, down), min=0.0)
 
-    # Pseudo-inverse of Mel filterbank to recover linear magnitude spectrogram
-    mel_power = torch.exp(torch.clamp(log_mel, min=-11.5, max=4.0))
-    pinv_fb = torch.linalg.pinv(fb)
-    spec_power = torch.clamp(torch.matmul(pinv_fb.unsqueeze(0), mel_power), min=1e-8)
+    # Smooth non-negative transpose inversion avoids pinv ringing artifacts
+    mel_power = torch.exp(torch.clamp(log_mel, min=-11.5, max=6.0))
+    fb_inv = fb.t() / fb.t().sum(dim=1, keepdim=True).clamp(min=1e-6)
+    spec_power = torch.clamp(torch.matmul(fb_inv.unsqueeze(0), mel_power), min=1e-8)
     mag = torch.sqrt(spec_power)  # [B, n_freqs, T_mel]
 
     window = torch.hann_window(n_fft, device=device)

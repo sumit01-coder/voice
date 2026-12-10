@@ -10,6 +10,7 @@ import torch
 
 from models.asr.train import SVAASRModel, load_checkpoint as load_asr_checkpoint
 from models.brain.transformer import SVABrainLM
+from models.tts.attention_tts import AttentionTTSModel
 from models.tts.train import SVATTSModel, load_checkpoint as load_tts_checkpoint
 from tokenizer.tokenizer import BPETokenizer
 
@@ -144,20 +145,27 @@ def load_sva_models(
     brain = _load_brain(ckpt_dir, tokenizer, device)
     brain.eval()
 
-    tts = SVATTSModel().to(device)
-    if ckpt_dir is not None and (ckpt_dir / "tts.pt").exists():
-        try:
-            raw_tts = torch.load(ckpt_dir / "tts.pt", map_location=device, weights_only=True)
-            tts_sd = raw_tts["model_state_dict"] if "model_state_dict" in raw_tts else raw_tts
-            if "text_encoder.emb.weight" in tts_sd:
-                tts_sd = _remap_kaggle_tts_state(tts_sd, tts.state_dict())
-                tts.load_state_dict(tts_sd, strict=False)
-            else:
-                load_tts_checkpoint(ckpt_dir / "tts.pt", tts)
-            tts.vocoder_trained = True
-        except RuntimeError as exc:
-            print(f"Skipping incompatible tts.pt ({exc})")
-    tts.eval()
+    if ckpt_dir is not None and (ckpt_dir / "tts_attention.pt").exists():
+        raw_att = torch.load(ckpt_dir / "tts_attention.pt", map_location=device, weights_only=True)
+        att_sd = raw_att["model_state_dict"] if "model_state_dict" in raw_att else raw_att
+        tts = AttentionTTSModel().to(device)
+        tts.load_state_dict(att_sd)
+        tts.eval()
+    else:
+        tts = SVATTSModel().to(device)
+        if ckpt_dir is not None and (ckpt_dir / "tts.pt").exists():
+            try:
+                raw_tts = torch.load(ckpt_dir / "tts.pt", map_location=device, weights_only=True)
+                tts_sd = raw_tts["model_state_dict"] if "model_state_dict" in raw_tts else raw_tts
+                if "text_encoder.emb.weight" in tts_sd:
+                    tts_sd = _remap_kaggle_tts_state(tts_sd, tts.state_dict())
+                    tts.load_state_dict(tts_sd, strict=False)
+                else:
+                    load_tts_checkpoint(ckpt_dir / "tts.pt", tts)
+                tts.vocoder_trained = True
+            except RuntimeError as exc:
+                print(f"Skipping incompatible tts.pt ({exc})")
+        tts.eval()
 
     return SVAModelBundle(
         tokenizer=tokenizer,
