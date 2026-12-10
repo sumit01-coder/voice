@@ -41,6 +41,7 @@ class AttentionTTSModel(nn.Module):
         # Mel normalization buffers (populated from dataset during training)
         self.register_buffer("mel_mean", torch.tensor(-5.5))
         self.register_buffer("mel_std", torch.tensor(2.5))
+        self.neural_vocoder: Optional[nn.Module] = None
 
         # Encoder: Embedding -> 3x Conv1d -> BiLSTM
         self.emb = nn.Embedding(vocab_size, enc_dim, padding_idx=0)
@@ -237,9 +238,14 @@ class AttentionTTSModel(nn.Module):
         mel_std = torch.cat(mel_outs, dim=-1)
         mel_std = mel_std + self.postnet(mel_std)
         log_mel = mel_std * self.mel_std + self.mel_mean
-        waveform = mel_to_waveform_griffin_lim(
-            log_mel, sample_rate=self.sample_rate, hop_length=self.hop_length, n_iter=60
-        )
+        if self.neural_vocoder is not None:
+            waveform = self.neural_vocoder(log_mel)
+            peak = waveform.abs().amax(dim=-1, keepdim=True).clamp(min=1e-6)
+            waveform = (waveform / peak) * 0.85
+        else:
+            waveform = mel_to_waveform_griffin_lim(
+                log_mel, sample_rate=self.sample_rate, hop_length=self.hop_length, n_iter=60
+            )
         if was_training:
             self.train()
         return waveform

@@ -12,6 +12,7 @@ from models.asr.train import SVAASRModel, load_checkpoint as load_asr_checkpoint
 from models.brain.transformer import SVABrainLM
 from models.tts.attention_tts import AttentionTTSModel
 from models.tts.train import SVATTSModel, load_checkpoint as load_tts_checkpoint
+from models.tts.vocoder import NeuralVocoder
 from tokenizer.tokenizer import BPETokenizer
 
 _SEED_CORPUS = [
@@ -145,11 +146,25 @@ def load_sva_models(
     brain = _load_brain(ckpt_dir, tokenizer, device)
     brain.eval()
 
-    if ckpt_dir is not None and (ckpt_dir / "tts_attention.pt").exists():
-        raw_att = torch.load(ckpt_dir / "tts_attention.pt", map_location=device, weights_only=True)
+    att_ckpt = None
+    if ckpt_dir is not None:
+        if (ckpt_dir / "tts_acoustic_v4.pt").exists():
+            att_ckpt = ckpt_dir / "tts_acoustic_v4.pt"
+        elif (ckpt_dir / "tts_attention.pt").exists():
+            att_ckpt = ckpt_dir / "tts_attention.pt"
+
+    if att_ckpt is not None:
+        raw_att = torch.load(att_ckpt, map_location=device, weights_only=True)
         att_sd = raw_att["model_state_dict"] if "model_state_dict" in raw_att else raw_att
         tts = AttentionTTSModel().to(device)
         tts.load_state_dict(att_sd)
+        if ckpt_dir is not None and (ckpt_dir / "vocoder_v4.pt").exists():
+            raw_voc = torch.load(ckpt_dir / "vocoder_v4.pt", map_location=device, weights_only=True)
+            voc_sd = raw_voc["model_state_dict"] if "model_state_dict" in raw_voc else raw_voc
+            voc = NeuralVocoder().to(device)
+            voc.load_state_dict(voc_sd)
+            voc.eval()
+            tts.neural_vocoder = voc
         tts.eval()
     else:
         tts = SVATTSModel().to(device)
