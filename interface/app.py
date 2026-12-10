@@ -106,6 +106,14 @@ class SVAHandler(BaseHTTPRequestHandler):
                 audio_np, sr = sf.read(io.BytesIO(raw), dtype="float32")
                 if audio_np.ndim > 1:
                     audio_np = audio_np.mean(axis=1)
+                if sr != 16000 and len(audio_np) > 0:
+                    target_len = max(1, int(round(len(audio_np) * 16000.0 / sr)))
+                    x_old = np.linspace(0.0, 1.0, len(audio_np), endpoint=False)
+                    x_new = np.linspace(0.0, 1.0, target_len, endpoint=False)
+                    audio_np = np.interp(x_new, x_old, audio_np).astype(np.float32)
+                peak = float(np.max(np.abs(audio_np))) if len(audio_np) else 0.0
+                if peak > 1e-4:
+                    audio_np = (audio_np / peak) * 0.9
                 recognized, reply, wav = PIPELINE.process_audio(torch.from_numpy(audio_np))
                 arr = _to_wav_bytes(wav)
                 wav_path = Path(tempfile.gettempdir()) / "sva_latest.wav"

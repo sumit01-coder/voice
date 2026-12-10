@@ -10,7 +10,7 @@ from inference.model_loader import SVAModelBundle
 from memory.conversation import ConversationMemory
 from models.brain.generate import generate_text
 
-_DEFAULT_ASR_VOCAB = list(" abcdefghijklmnopqrstuvwxyz'")
+_DEFAULT_ASR_VOCAB = ["<blank>", " "] + [chr(c) for c in range(ord("a"), ord("z") + 1)] + ["'"]
 
 
 class SVAPipeline:
@@ -31,7 +31,8 @@ class SVAPipeline:
         if waveform.dim() == 1:
             waveform = waveform.unsqueeze(0)
         waveform = waveform.to(self.bundle.device, dtype=torch.float32)
-        log_probs, out_lengths = self.bundle.asr(waveform)
+        wav_lens = torch.tensor([waveform.size(-1)], dtype=torch.long, device=self.bundle.device)
+        log_probs, out_lengths = self.bundle.asr(waveform, waveform_lengths=wav_lens)
         decoded = self.bundle.asr.decoder.greedy_decode(
             log_probs,
             lengths=out_lengths,
