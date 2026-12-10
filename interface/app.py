@@ -21,7 +21,7 @@ try:
 except Exception as exc:
     print(f"Checkpoint mismatch ({exc}); loading base SVA architecture...")
     BUNDLE = load_sva_models(checkpoints_dir=None, device="cpu")
-MEMORY = ConversationMemory(max_turns=20)
+MEMORY = ConversationMemory(max_turns=2)
 PIPELINE = SVAPipeline(BUNDLE, memory=MEMORY)
 print("SVA models loaded.")
 
