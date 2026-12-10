@@ -103,6 +103,27 @@ def _load_brain(ckpt_dir: Optional[Path], tokenizer: BPETokenizer, device: str) 
     return SVABrainLM(brain_cfg).to(device)
 
 
+def _remap_kaggle_tts_state(sd: Dict[str, torch.Tensor], target_sd: Dict[str, torch.Tensor]) -> Dict[str, torch.Tensor]:
+    """Map Kaggle train_sva_tts_kaggle.py v2 keys to SVATTSModel keys if needed."""
+    if "text_encoder.emb.weight" not in sd:
+        return sd
+    mapped: Dict[str, torch.Tensor] = {}
+    for k, v in sd.items():
+        if k == "text_encoder.emb.weight":
+            n_vocab = target_sd["text_encoder.embedding.weight"].shape[0]
+            mapped["text_encoder.embedding.weight"] = v[:n_vocab, :]
+        elif k == "text_encoder.pos.pe":
+            max_len = target_sd["text_encoder.pos_encoding.pe"].shape[1]
+            mapped["text_encoder.pos_encoding.pe"] = v[:, :max_len, :]
+        elif k == "acoustic_model.pos.pe":
+            continue
+        else:
+            nk = k.replace("acoustic_model.decoder.", "acoustic_model.mel_decoder.")
+            if nk in target_sd and target_sd[nk].shape == v.shape:
+                mapped[nk] = v
+    return mapped
+
+
 def load_sva_models(
     checkpoints_dir: Optional[Union[str, Path]] = None,
     device: str = "cpu",
@@ -126,7 +147,13 @@ def load_sva_models(
     tts = SVATTSModel().to(device)
     if ckpt_dir is not None and (ckpt_dir / "tts.pt").exists():
         try:
-            load_tts_checkpoint(ckpt_dir / "tts.pt", tts)
+            raw_tts = torch.load(ckpt_dir / "tts.pt", map_location=device, weights_only=True)
+            tts_sd = raw_tts["model_state_dict"] if "model_state_dict" in raw_tts else raw_tts
+            if "text_encoder.emb.weight" in tts_sd:
+                tts_sd = _remap_kaggle_tts_state(tts_sd, tts.state_dict())
+                tts.load_state_dict(tts_sd, strict=False)
+            else:
+                load_tts_checkpoint(ckpt_dir / "tts.pt", tts)
             tts.vocoder_trained = True
         except RuntimeError as exc:
             print(f"Skipping incompatible tts.pt ({exc})")

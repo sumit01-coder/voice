@@ -75,13 +75,19 @@ class SVATTSModel(nn.Module):
         self.eval()
         device = next(self.parameters()).device
         token_ids = encode_text(text, self.vocab_map).unsqueeze(0).to(device)
-        mel, _ = self.forward(token_ids)
+        mel, log_dur = self.forward(token_ids)
+        pred_dur = torch.clamp(torch.exp(log_dur) - 1.0, min=1.0, max=20.0)
+        if float(pred_dur.mean().item()) < 2.0:
+            default_dur = torch.full_like(token_ids, 6.0, dtype=torch.float32)
+            mel, _ = self.forward(token_ids, target_durations=default_dur)
         if self.vocoder_trained:
             waveform = self.vocoder(mel)
         else:
             waveform = mel_to_waveform_griffin_lim(
                 mel, sample_rate=self.sample_rate, hop_length=self.hop_length
             )
+        peak = waveform.abs().amax(dim=-1, keepdim=True).clamp(min=1e-6)
+        waveform = (waveform / peak) * 0.85
         if was_training:
             self.train()
         return waveform
