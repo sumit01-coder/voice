@@ -1,15 +1,22 @@
-# SVA — Self-Developed Voice AI (English v1.0)
+# SVA Studio — Local Voice AI Platform
 
-Independent AI system built from scratch without pretrained weights or external AI APIs.
+Offline English voice AI studio running on Node.js + Express + TypeScript, migrated from the original Python SVA platform.
 
 ## Architecture
-- **SVA-ASR**: Audio → Mel Spectrogram → Acoustic Encoder → CTC Decoder → Text
-- **SVA-Brain**: English BPE Tokenizer → Custom Transformer Decoder → Text
-- **SVA-TTS**: Text → Phoneme/Text Encoder → Acoustic Model → Neural Vocoder → Audio
-- **SVA-Memory**: Local conversation context & storage
+- **SVA-ASR**: Browser WAV PCM capture + local WAV audio analyzer (`/api/audio`)
+- **SVA-NLP**: Offline spoken-form text normalizer, ARPAbet G2P phonemizer, Naive Bayes intent classifier, sentiment & entity extractor, clause segmenter (`src/sva/`)
+- **SVA-Brain & Dialogue**: Local conversation memory, math solver, time/date, name & history recall, and offline story/response engine (`src/sva/dialogue.ts`)
+- **SVA-TTS**: Phoneme-timed formant WAV audio synthesizer (`src/sva/audioSynth.ts`, served at `/api/latest.wav`)
+- **SVA Studio UI**: Obsidian, Cobalt, and Light themes with interactive 3D canvas orb and aurora waves (`public/index.html`)
 
 ## Quick Start
 ```bash
-pip install -r requirements.txt
-pytest tests/
+npm install
+npm run dev
+```
+
+## Testing & Verification
+```bash
+npm test
+npm run build
 ```

@@ -1,0 +1,10 @@
+{
+  "name": "SVA Studio — Local Voice AI Platform",
+  "description": "Self-developed English voice AI studio featuring NLP analysis, dialogue memory, natural human speech synthesis, and voice recognition.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
