@@ -9,15 +9,15 @@
       --font-sans: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
       --color-ok: #10B981;
       --color-destructive: #EF4444;
     }
 
-    /* Theme 1: Gemini Nebula (Default) */
     html[data-theme="nebula"] {
       --bg: #090D16;
-      --bg-grad: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.14), transparent 55%),
-                 radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.08), transparent 45%);
+      --bg-grad: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.16), transparent 55%),
+                 radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.10), transparent 45%);
       --sidebar-bg: #0D1320;
       --surface: #121A2B;
       --surface-2: #182238;
@@ -31,10 +31,9 @@
       --user-text: #FFFFFF;
     }
 
-    /* Theme 2: Grok Midnight */
     html[data-theme="midnight"] {
       --bg: #050507;
-      --bg-grad: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.05), transparent 50%);
+      --bg-grad: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 50%);
       --sidebar-bg: #0A0A0E;
       --surface: #111116;
       --surface-2: #18181F;
@@ -48,10 +47,9 @@
       --user-text: #FAFAFA;
     }
 
-    /* Theme 3: Studio Light */
     html[data-theme="light"] {
       --bg: #FAF5FF;
-      --bg-grad: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.09), transparent 55%);
+      --bg-grad: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.10), transparent 55%);
       --sidebar-bg: #FFFFFF;
       --surface: #FFFFFF;
       --surface-2: #F3ECFD;
@@ -77,7 +75,48 @@
       height: 100vh;
       overflow: hidden;
       display: flex;
-      transition: background-color 280ms var(--ease-out), color 280ms var(--ease-out);
+      transition: background-color 420ms var(--ease-out), color 420ms var(--ease-out);
+    }
+
+    /* Ambient theme transition sweep overlay */
+    .theme-sweep {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.25), transparent 70%);
+      transition: opacity 420ms var(--ease-out);
+    }
+    .theme-sweep.active { opacity: 1; }
+
+    /* Entrance Keyframes */
+    @keyframes staggerUp {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes shimmerText {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes micRing {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
+      70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    @keyframes glowSpin {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
     }
 
     /* Sidebar */
@@ -90,47 +129,30 @@
       flex-direction: column;
       gap: 16px;
       flex-shrink: 0;
-      transition: transform 280ms var(--ease-out), background 280ms var(--ease-out), border-color 280ms var(--ease-out);
+      transition: transform 360ms var(--ease-out), background 420ms var(--ease-out), border-color 420ms var(--ease-out);
     }
 
-    .brand {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .brand-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 1rem;
-    }
+    .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .brand-left { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-weight: 700; font-size: 1rem; }
 
     .brand-dot {
-      width: 32px;
-      height: 32px;
-      border-radius: 10px;
+      width: 34px; height: 34px; border-radius: 11px;
       background: linear-gradient(135deg, var(--primary), var(--accent));
+      background-size: 200% 200%;
+      animation: glowSpin 6s ease infinite;
       color: #FFFFFF;
-      display: grid;
-      place-items: center;
+      display: grid; place-items: center;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+      transition: transform 240ms var(--ease-spring);
     }
+    .brand-left:hover .brand-dot { transform: rotate(-6deg) scale(1.08); }
 
     .offline-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--color-ok);
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.78rem; font-weight: 600; color: var(--color-ok);
       background: rgba(16, 185, 129, 0.12);
       border: 1px solid rgba(16, 185, 129, 0.28);
-      padding: 6px 12px;
-      border-radius: 999px;
-      width: fit-content;
+      padding: 6px 12px; border-radius: 999px; width: fit-content;
     }
 
     .live-dot {
@@ -140,178 +162,132 @@
 
     @keyframes dotPulse {
       0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
-      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
 
     .sec-title {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-top: 4px;
+      font-family: var(--font-mono); font-size: 0.72rem;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px;
     }
 
-    .theme-pills {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
+    .theme-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 
     .theme-pill {
-      min-height: 44px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      font-weight: 600;
+      min-height: 44px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
       cursor: pointer;
-      transition: all 180ms var(--ease-out);
+      transition: transform 220ms var(--ease-spring), border-color 220ms ease, background 280ms ease, color 220ms ease;
     }
-
-    .theme-pill.active, .theme-pill:hover {
-      border-color: var(--primary);
-      color: var(--text);
-      background: var(--surface-2);
+    .theme-pill:hover { transform: translateY(-2px); border-color: var(--primary); color: var(--text); }
+    .theme-pill.active {
+      border-color: var(--primary); color: var(--text); background: var(--surface-2);
+      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.2);
     }
 
     .mod-list { display: flex; flex-direction: column; gap: 8px; }
 
     .mod-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
       font-size: 0.85rem;
-      transition: border-color 180ms ease;
+      opacity: 0;
+      animation: staggerUp 460ms var(--ease-out) forwards;
+      transition: transform 240ms var(--ease-spring), border-color 220ms ease, background 420ms ease;
     }
+    .mod-row:nth-child(1) { animation-delay: 60ms; }
+    .mod-row:nth-child(2) { animation-delay: 120ms; }
+    .mod-row:nth-child(3) { animation-delay: 180ms; }
+    .mod-row:nth-child(4) { animation-delay: 240ms; }
+    .mod-row:hover { transform: translateX(4px); border-color: var(--primary); }
 
     .mod-row small { display: block; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
     .mod-ok { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; color: var(--color-ok); }
 
     .btn-clear {
-      margin-top: auto;
-      min-height: 44px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.875rem;
+      margin-top: auto; min-height: 44px; border-radius: 12px;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      font-weight: 600; font-size: 0.875rem;
       display: flex; align-items: center; justify-content: center; gap: 8px;
       cursor: pointer;
-      transition: all 180ms ease;
+      transition: transform 220ms var(--ease-spring), border-color 200ms ease, color 200ms ease, background 200ms ease;
     }
-
-    .btn-clear:hover { border-color: var(--color-destructive); color: var(--color-destructive); background: rgba(239, 68, 68, 0.08); }
+    .btn-clear:hover {
+      transform: translateY(-2px);
+      border-color: var(--color-destructive); color: var(--color-destructive); background: rgba(239, 68, 68, 0.08);
+    }
 
     /* Main Stage */
-    .stage {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      height: 100vh;
-      min-width: 0;
-    }
+    .stage { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; }
 
     .topbar {
-      height: 60px;
-      padding: 0 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+      height: 60px; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between;
       border-bottom: 1px solid var(--border);
-      backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      transition: border-color 420ms ease;
     }
 
     .topbar-left { display: flex; align-items: center; gap: 12px; }
 
     .mobile-menu-btn {
-      display: none;
-      min-width: 44px; min-height: 44px;
+      display: none; min-width: 44px; min-height: 44px;
       border-radius: 10px; border: 1px solid var(--border);
       background: var(--surface); color: var(--text); cursor: pointer;
     }
 
     .model-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 10px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      font-weight: 600;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600;
+      transition: background 420ms ease, border-color 420ms ease;
     }
 
-    .telemetry {
-      font-family: var(--font-mono);
-      font-size: 0.75rem;
-      color: var(--muted);
-    }
+    .telemetry { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); transition: color 250ms ease; }
 
     /* Centered Chat Canvas */
     .chat-scroll {
-      flex: 1;
-      overflow-y: auto;
-      padding: 24px 20px 140px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
+      flex: 1; overflow-y: auto; padding: 24px 20px 140px;
+      display: flex; flex-direction: column; align-items: center;
+      scroll-behavior: smooth;
     }
 
-    .chat-inner {
-      width: 100%;
-      max-width: 760px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
+    .chat-inner { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 18px; }
 
-    /* Hero Orb (Gemini / ChatGPT Voice / Grok Style) */
+    /* Hero Orb */
     .hero-orb-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      padding: 28px 16px 12px;
-      gap: 14px;
-      transition: all 350ms var(--ease-out);
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 24px 16px 12px; gap: 14px;
+      transition: padding 420ms var(--ease-out), gap 420ms var(--ease-out);
     }
 
     .hero-orb-wrap.compact {
-      padding: 8px 0 4px;
+      padding: 8px 0 6px;
       flex-direction: row;
       justify-content: center;
       gap: 14px;
     }
 
     #orbCanvas {
-      width: 148px;
-      height: 148px;
-      transition: width 350ms var(--ease-out), height 350ms var(--ease-out);
+      width: 172px; height: 172px;
+      animation: floatSlow 5s ease-in-out infinite;
+      transition: width 420ms var(--ease-spring), height 420ms var(--ease-spring), transform 420ms var(--ease-spring);
     }
 
     .hero-orb-wrap.compact #orbCanvas {
-      width: 56px;
-      height: 56px;
+      width: 58px; height: 58px;
+      animation: none;
     }
 
     .hero-title {
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      background: linear-gradient(90deg, var(--text), var(--secondary), var(--accent));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: 1.85rem; font-weight: 700; letter-spacing: -0.03em;
+      background: linear-gradient(110deg, var(--text), var(--secondary), var(--accent), var(--text));
+      background-size: 250% 250%;
+      animation: shimmerText 8s ease infinite, staggerUp 520ms var(--ease-out) forwards;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
 
     .hero-orb-wrap.compact .hero-title,
@@ -321,201 +297,120 @@
     }
 
     .orb-state-label {
-      font-family: var(--font-mono);
-      font-size: 0.8rem;
-      color: var(--muted);
+      font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted);
+      transition: color 250ms ease, transform 250ms var(--ease-out);
     }
 
     .hero-sub {
-      color: var(--muted);
-      max-width: 480px;
-      font-size: 0.95rem;
+      color: var(--muted); max-width: 480px; font-size: 0.95rem;
+      opacity: 0; animation: staggerUp 520ms var(--ease-out) 120ms forwards;
     }
 
-    .chip-grid {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 6px;
-    }
+    .chip-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
 
     .chip {
-      min-height: 44px;
-      padding: 10px 16px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.88rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: transform 180ms var(--ease-out), border-color 180ms ease, background 180ms ease;
+      min-height: 44px; padding: 10px 16px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 0.88rem; font-weight: 500; cursor: pointer;
+      opacity: 0; animation: staggerUp 460ms var(--ease-spring) forwards;
+      transition: transform 220ms var(--ease-spring), border-color 220ms ease, background 280ms ease, box-shadow 220ms ease;
     }
-
+    .chip:nth-child(1) { animation-delay: 200ms; }
+    .chip:nth-child(2) { animation-delay: 270ms; }
+    .chip:nth-child(3) { animation-delay: 340ms; }
     .chip:hover {
-      border-color: var(--primary);
-      background: var(--surface-2);
-      transform: translateY(-2px);
+      border-color: var(--primary); background: var(--surface-2);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 8px 20px rgba(124, 58, 237, 0.22);
     }
+    .chip:active { transform: scale(0.97); }
 
     /* Message Bubbles */
-    .msg {
-      display: flex;
-      gap: 12px;
-      animation: msgIn 240ms var(--ease-out);
-    }
+    .msg { display: flex; gap: 12px; animation: msgSpring 340ms var(--ease-spring); }
 
-    @keyframes msgIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+    @keyframes msgSpring {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     .msg.user { justify-content: flex-end; }
 
     .bubble {
-      max-width: 82%;
-      padding: 14px 18px;
-      border-radius: 18px;
-      font-size: 0.96rem;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      max-width: 82%; padding: 14px 18px; border-radius: 18px; font-size: 0.96rem;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: background 420ms ease, border-color 420ms ease;
     }
 
-    .msg.user .bubble {
-      background: var(--user-bg);
-      color: var(--user-text);
-      border-bottom-right-radius: 6px;
-    }
+    .msg.user .bubble { background: var(--user-bg); color: var(--user-text); border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(91, 33, 182, 0.28); }
+    .msg.ai .bubble { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16); }
 
-    .msg.ai .bubble {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-bottom-left-radius: 6px;
-    }
+    .msg-head { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.75; display: flex; justify-content: space-between; gap: 16px; }
 
-    .msg-head {
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      opacity: 0.75;
-      display: flex;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .typing-dots {
-      display: inline-flex;
-      gap: 5px;
-      padding: 6px 2px;
-    }
-
+    .typing-dots { display: inline-flex; gap: 6px; padding: 6px 2px; }
     .typing-dots span {
-      width: 7px; height: 7px; border-radius: 50%;
-      background: var(--secondary);
+      width: 8px; height: 8px; border-radius: 50%; background: var(--secondary);
       animation: bounce 1.1s infinite ease-in-out;
     }
-
-    .typing-dots span:nth-child(2) { animation-delay: 0.16s; }
-    .typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.16s; background: var(--primary); }
+    .typing-dots span:nth-child(3) { animation-delay: 0.32s; background: var(--accent); }
 
     @keyframes bounce {
-      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
-      40% { transform: scale(1.1); opacity: 1; }
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
+      40% { transform: scale(1.15); opacity: 1; }
     }
 
-    audio {
-      width: 100%;
-      min-width: 250px;
-      height: 36px;
-      border-radius: 10px;
-    }
+    audio { width: 100%; min-width: 250px; height: 36px; border-radius: 10px; }
 
-    /* Floating Pill Composer (ChatGPT / Gemini Style) */
+    /* Floating Pill Composer */
     .composer-dock {
-      position: fixed;
-      bottom: 20px;
-      left: 276px;
-      right: 0;
-      display: flex;
-      justify-content: center;
-      padding: 0 20px;
-      pointer-events: none;
+      position: fixed; bottom: 20px; left: 276px; right: 0;
+      display: flex; justify-content: center; padding: 0 20px; pointer-events: none;
     }
 
     .composer-pill {
-      pointer-events: auto;
-      width: 100%;
-      max-width: 760px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 24px;
+      pointer-events: auto; width: 100%; max-width: 760px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 26px;
       padding: 8px 10px 8px 16px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-      transition: border-color 200ms ease, box-shadow 200ms ease;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+      transition: border-color 260ms ease, box-shadow 280ms var(--ease-out), transform 240ms var(--ease-spring), background 420ms ease;
     }
-
     .composer-pill:focus-within {
       border-color: var(--primary);
-      box-shadow: 0 12px 36px rgba(124, 58, 237, 0.2);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 42px rgba(124, 58, 237, 0.28);
     }
 
     .composer-pill label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
     .composer-pill input {
-      flex: 1;
-      min-height: 44px;
-      border: none;
-      background: transparent;
-      color: var(--text);
-      font-family: var(--font-sans);
-      font-size: 0.98rem;
-      outline: none;
+      flex: 1; min-height: 44px; border: none; background: transparent;
+      color: var(--text); font-family: var(--font-sans); font-size: 0.98rem; outline: none;
     }
 
     .btn-circle {
-      min-width: 44px;
-      min-height: 44px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: transform 180ms var(--ease-out), background 180ms ease, border-color 180ms ease;
+      min-width: 44px; min-height: 44px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      display: grid; place-items: center; cursor: pointer;
+      transition: transform 220ms var(--ease-spring), background 200ms ease, border-color 200ms ease;
     }
-
-    .btn-circle:hover { transform: scale(1.05); border-color: var(--primary); }
-
+    .btn-circle:hover { transform: scale(1.08); border-color: var(--primary); }
+    .btn-circle:active { transform: scale(0.94); }
     .btn-circle.recording {
-      background: rgba(239, 68, 68, 0.18);
-      border-color: var(--color-destructive);
-      color: var(--color-destructive);
+      background: rgba(239, 68, 68, 0.18); border-color: var(--color-destructive);
+      color: var(--color-destructive); animation: micRing 1.4s infinite;
     }
 
     .btn-send {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 18px;
-      border-radius: 999px;
-      border: none;
+      min-width: 44px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: none;
       background: linear-gradient(135deg, var(--primary), var(--accent));
-      color: #FFFFFF;
-      font-weight: 600;
-      font-size: 0.92rem;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      transition: transform 180ms var(--ease-out), opacity 180ms ease;
+      background-size: 200% 200%;
+      color: #FFFFFF; font-weight: 600; font-size: 0.92rem;
+      display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+      transition: transform 220ms var(--ease-spring), opacity 180ms ease, box-shadow 220ms ease;
     }
-
-    .btn-send:hover { transform: scale(1.03); opacity: 0.94; }
+    .btn-send:hover { transform: scale(1.04); box-shadow: 0 6px 20px rgba(236, 72, 153, 0.35); }
+    .btn-send:active { transform: scale(0.96); }
     .btn-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
     :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -525,10 +420,7 @@
     }
 
     @media (max-width: 860px) {
-      .sidebar {
-        position: fixed; top: 0; bottom: 0; left: 0; z-index: 30;
-        transform: translateX(-100%);
-      }
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; transform: translateX(-100%); }
       .sidebar.open { transform: translateX(0); }
       .mobile-menu-btn { display: grid; place-items: center; }
       .composer-dock { left: 0; }
@@ -536,6 +428,8 @@
   </style>
 </head>
 <body>
+  <div class="theme-sweep" id="themeSweep" aria-hidden="true"></div>
+
   <aside class="sidebar" id="sidebar" aria-label="SVA Studio Sidebar">
     <div class="brand">
       <div class="brand-left">
@@ -557,22 +451,10 @@
 
     <div class="sec-title">Neural Stack</div>
     <div class="mod-list">
-      <div class="mod-row">
-        <div><span>SVA-ASR</span><small>CTC Audio Encoder</small></div>
-        <span class="mod-ok">Ready</span>
-      </div>
-      <div class="mod-row">
-        <div><span>SVA-Brain</span><small id="brainMeta">21.1M Transformer</small></div>
-        <span class="mod-ok">Loaded</span>
-      </div>
-      <div class="mod-row">
-        <div><span>SVA-TTS</span><small id="ttsMeta">AttentionTTSModel</small></div>
-        <span class="mod-ok">Loaded</span>
-      </div>
-      <div class="mod-row">
-        <div><span>SVA-Memory</span><small>Local Context</small></div>
-        <span class="mod-ok">Active</span>
-      </div>
+      <div class="mod-row"><div><span>SVA-ASR</span><small>CTC Audio Encoder</small></div><span class="mod-ok">Ready</span></div>
+      <div class="mod-row"><div><span>SVA-Brain</span><small id="brainMeta">21.1M Transformer</small></div><span class="mod-ok">Loaded</span></div>
+      <div class="mod-row"><div><span>SVA-TTS</span><small id="ttsMeta">AttentionTTSModel</small></div><span class="mod-ok">Loaded</span></div>
+      <div class="mod-row"><div><span>SVA-Memory</span><small>Local Context</small></div><span class="mod-ok">Active</span></div>
     </div>
 
     <button class="btn-clear" type="button" onclick="clearChat()">
@@ -595,7 +477,7 @@
     <section class="chat-scroll" id="chatScroll" aria-label="Conversation">
       <div class="chat-inner" id="chatInner">
         <div class="hero-orb-wrap" id="heroOrb">
-          <canvas id="orbCanvas" width="296" height="296" aria-hidden="true"></canvas>
+          <canvas id="orbCanvas" width="344" height="344" aria-hidden="true"></canvas>
           <div class="orb-state-label" id="orbState">Ready · Local Transformer + Voice</div>
           <h1 class="hero-title">What would you like to explore?</h1>
           <p class="hero-sub">Speak or type in English. Powered locally by your own SVA-ASR, SVA-Brain Transformer, and SVA-TTS.</p>
@@ -629,6 +511,7 @@
     const heroOrb = document.getElementById("heroOrb");
     const orbState = document.getElementById("orbState");
     const telemetryPill = document.getElementById("telemetryPill");
+    const themeSweep = document.getElementById("themeSweep");
     const input = document.getElementById("promptInput");
     const sendBtn = document.getElementById("sendBtn");
     const micBtn = document.getElementById("micBtn");
@@ -637,6 +520,15 @@
 
     let mode = "idle"; // idle | listening | thinking | speaking
     let tPhase = 0;
+    let analyser = null;
+    let freqData = null;
+
+    const particles = Array.from({length: 22}, (_, i) => ({
+      angle: (i / 22) * Math.PI * 2,
+      radius: 75 + (i % 4) * 16,
+      speed: 0.008 + (i % 3) * 0.004,
+      size: 1.6 + (i % 3) * 0.9
+    }));
 
     function setOrbMode(nextMode, label) {
       mode = nextMode;
@@ -644,23 +536,47 @@
     }
 
     function setTheme(name) {
-      document.documentElement.dataset.theme = name;
-      document.querySelectorAll("[data-theme-btn]").forEach(b => {
-        b.classList.toggle("active", b.dataset.themeBtn === name);
-      });
+      themeSweep.classList.add("active");
+      setTimeout(() => {
+        document.documentElement.dataset.theme = name;
+        document.querySelectorAll("[data-theme-btn]").forEach(b => {
+          b.classList.toggle("active", b.dataset.themeBtn === name);
+        });
+      }, 120);
+      setTimeout(() => themeSweep.classList.remove("active"), 420);
     }
 
-    // Living Transformer & Voice Orb Renderer
+    function attachAudioAnalyser(audioEl) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!window._svaAudioCtx) window._svaAudioCtx = new AC();
+        if (window._svaAudioCtx.state === "suspended") window._svaAudioCtx.resume();
+        const src = window._svaAudioCtx.createMediaElementSource(audioEl);
+        analyser = window._svaAudioCtx.createAnalyser();
+        analyser.fftSize = 64;
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        src.connect(analyser);
+        analyser.connect(window._svaAudioCtx.destination);
+      } catch (_) {}
+    }
+
+    // Living Multi-Layer Aurora + Transformer Orbit + Audio-Reactive Orb
     function renderOrb() {
       const w = orbCanvas.width, h = orbCanvas.height;
       const cx = w / 2, cy = h / 2;
       octx.clearRect(0, 0, w, h);
 
-      const speed = mode === "thinking" ? 0.09 : mode === "speaking" ? 0.12 : mode === "listening" ? 0.10 : 0.025;
+      let audioEnergy = 0;
+      if (mode === "speaking" && analyser && freqData) {
+        analyser.getByteFrequencyData(freqData);
+        let sum = 0;
+        for (let i = 0; i < freqData.length; i++) sum += freqData[i];
+        audioEnergy = sum / (freqData.length * 255);
+      }
+
+      const speed = mode === "thinking" ? 0.085 : mode === "speaking" ? 0.11 + audioEnergy * 0.09 : mode === "listening" ? 0.095 : 0.025;
       tPhase += speed;
 
-      const baseR = 54;
-      const rings = mode === "thinking" ? 4 : 3;
       const colors = mode === "listening"
         ? ["#EF4444", "#EC4899", "#F59E0B"]
         : mode === "thinking"
@@ -669,47 +585,70 @@
         ? ["#10B981", "#38BDF8", "#EC4899"]
         : ["#7C3AED", "#6366F1", "#EC4899"];
 
-      // Outer radial glow
-      const glow = octx.createRadialGradient(cx, cy, 12, cx, cy, 130);
-      glow.addColorStop(0, mode === "speaking" ? "rgba(56,189,248,0.34)" : "rgba(124,58,237,0.32)");
+      // Aurora core glow
+      const coreR = 140 + audioEnergy * 26;
+      const glow = octx.createRadialGradient(cx + Math.cos(tPhase) * 10, cy + Math.sin(tPhase) * 10, 14, cx, cy, coreR);
+      glow.addColorStop(0, mode === "speaking" ? "rgba(16,185,129,0.44)" : mode === "thinking" ? "rgba(56,189,248,0.42)" : "rgba(124,58,237,0.38)");
+      glow.addColorStop(0.55, "rgba(236,72,153,0.16)");
       glow.addColorStop(1, "rgba(0,0,0,0)");
       octx.fillStyle = glow;
       octx.beginPath();
-      octx.arc(cx, cy, 130, 0, Math.PI * 2);
+      octx.arc(cx, cy, coreR, 0, Math.PI * 2);
       octx.fill();
 
-      // Morphing organic harmonic rings
+      // Morphing harmonic wave rings
+      const baseR = 58 + audioEnergy * 16;
+      const rings = mode === "thinking" ? 4 : 3;
       for (let r = 0; r < rings; r++) {
         octx.beginPath();
-        const pts = 72;
-        const amp = mode === "speaking" ? 14 : mode === "listening" ? 12 : mode === "thinking" ? 9 : 4;
+        const pts = 84;
+        const amp = (mode === "speaking" ? 12 + audioEnergy * 18 : mode === "listening" ? 13 : mode === "thinking" ? 10 : 4.5);
         for (let i = 0; i <= pts; i++) {
           const ang = (i / pts) * Math.PI * 2;
-          const wave = Math.sin(ang * (3 + r) + tPhase * (r % 2 === 0 ? 1.4 : -1.2)) * amp
-                     + Math.cos(ang * 5 - tPhase * 1.8) * (amp * 0.45);
-          const rad = baseR + r * 14 + wave;
+          const wave = Math.sin(ang * (3 + r) + tPhase * (r % 2 === 0 ? 1.5 : -1.3)) * amp
+                     + Math.cos(ang * 5 - tPhase * 1.9) * (amp * 0.45);
+          const rad = baseR + r * 15 + wave;
           const x = cx + Math.cos(ang) * rad;
           const y = cy + Math.sin(ang) * rad;
           if (i === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
         }
         octx.closePath();
         octx.strokeStyle = colors[r % colors.length];
-        octx.lineWidth = 2.4;
-        octx.globalAlpha = 0.72 - r * 0.14;
+        octx.lineWidth = 2.6;
+        octx.globalAlpha = 0.78 - r * 0.14;
         octx.stroke();
       }
       octx.globalAlpha = 1.0;
 
-      // Transformer attention orbit nodes when thinking
-      if (mode === "thinking") {
-        for (let n = 0; n < 8; n++) {
-          const a = (n / 8) * Math.PI * 2 + tPhase * 1.6;
-          const rx = cx + Math.cos(a) * 94;
-          const ry = cy + Math.sin(a) * 94;
-          octx.fillStyle = "#38BDF8";
+      // Ambient orbiting particles + Transformer attention nodes
+      particles.forEach((p, idx) => {
+        const mult = mode === "thinking" ? 3.2 : mode === "speaking" ? 2.4 : 1.0;
+        p.angle += p.speed * mult;
+        const rad = p.radius + Math.sin(tPhase + idx) * 6 + audioEnergy * 18;
+        const px = cx + Math.cos(p.angle) * rad;
+        const py = cy + Math.sin(p.angle) * rad;
+        octx.fillStyle = colors[idx % colors.length];
+        octx.globalAlpha = mode === "idle" ? 0.35 : 0.75;
+        octx.beginPath();
+        octx.arc(px, py, mode === "thinking" ? p.size * 1.35 : p.size, 0, Math.PI * 2);
+        octx.fill();
+      });
+      octx.globalAlpha = 1.0;
+
+      // Radial audio harmonic bars when speaking
+      if (mode === "speaking" && freqData) {
+        const count = 32;
+        for (let i = 0; i < count; i++) {
+          const val = (freqData[i % freqData.length] || 20) / 255;
+          const a = (i / count) * Math.PI * 2 + tPhase * 0.4;
+          const r0 = 96;
+          const r1 = r0 + 6 + val * 30;
+          octx.strokeStyle = i % 2 === 0 ? "#38BDF8" : "#EC4899";
+          octx.lineWidth = 2.5;
           octx.beginPath();
-          octx.arc(rx, ry, 4, 0, Math.PI * 2);
-          octx.fill();
+          octx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+          octx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+          octx.stroke();
         }
       }
 
@@ -753,7 +692,7 @@
         idx++;
         chatScroll.scrollTop = chatScroll.scrollHeight;
         if (idx >= words.length) clearInterval(timer);
-      }, 28);
+      }, 24);
     }
 
     function fillAIBubble(wrap, text, audioUrl, metaText) {
@@ -768,6 +707,7 @@
         audio.controls = true;
         audio.autoplay = true;
         audio.src = audioUrl + "?t=" + Date.now();
+        attachAudioAnalyser(audio);
         audio.onplay = () => setOrbMode("speaking", "Speaking · SVA-TTS");
         audio.onended = () => setOrbMode("idle", "Ready · Local Transformer + Voice");
         audio.onpause = () => setOrbMode("idle", "Ready · Local Transformer + Voice");
