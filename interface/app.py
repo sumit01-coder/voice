@@ -1,15 +1,20 @@
 """Local offline web UI server for SVA (Self-developed Voice AI)."""
+import io
 import json
 import os
 import sys
 import tempfile
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+import numpy as np
 import soundfile as sf
+import torch
+
 from inference import SVAPipeline, load_sva_models
 from memory import ConversationMemory
 
@@ -20,6 +25,12 @@ BUNDLE = load_sva_models(checkpoints_dir=str(ROOT / "checkpoints"), device="cpu"
 MEMORY = ConversationMemory(max_turns=2)
 PIPELINE = SVAPipeline(BUNDLE, memory=MEMORY)
 print("SVA models loaded.")
+
+
+def _to_wav_bytes(wav) -> np.ndarray:
+    if hasattr(wav, "detach"):
+        wav = wav.detach().cpu().numpy()
+    return np.asarray(wav, dtype=np.float32).squeeze()
 
 
 class SVAHandler(BaseHTTPRequestHandler):
@@ -42,9 +53,11 @@ class SVAHandler(BaseHTTPRequestHandler):
         elif self.path == "/api/status":
             self._send_json({
                 "status": "online",
-                "mode": "offline-local",
-                "models": ["SVA-ASR", "SVA-Brain", "SVA-TTS", "SVA-Memory"],
-                "turns": len(MEMORY.turns),
+                "mode": "100% Offline Local",
+                "brain_params": sum(p.numel() for p in BUNDLE.brain.parameters()),
+                "tts_model": type(BUNDLE.tts).__name__,
+                "vocab_size": BUNDLE.tokenizer.vocab_size,
+                "turns": len(MEMORY.get_history()),
             })
         elif self.path.startswith("/api/latest.wav"):
             wav_path = Path(tempfile.gettempdir()) / "sva_latest.wav"
@@ -65,21 +78,42 @@ class SVAHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length > 0 else b"{}"
         if self.path == "/api/chat":
             try:
+                t0 = time.perf_counter()
                 payload = json.loads(raw.decode("utf-8"))
                 text = payload.get("text", "").strip()
                 if not text:
                     return self._send_json({"error": "Empty text"}, status=400)
                 reply, wav = PIPELINE.process_text(text)
-                if hasattr(wav, "detach"):
-                    wav = wav.detach().cpu().numpy()
-                import numpy as np
-                wav = np.asarray(wav, dtype=np.float32).squeeze()
+                arr = _to_wav_bytes(wav)
                 wav_path = Path(tempfile.gettempdir()) / "sva_latest.wav"
-                sf.write(str(wav_path), wav, 22050, format="WAV")
+                sf.write(str(wav_path), arr, 22050, format="WAV")
+                elapsed = round(time.perf_counter() - t0, 2)
                 return self._send_json({
                     "user": text,
                     "assistant": reply,
                     "audio_url": "/api/latest.wav",
+                    "duration_s": round(len(arr) / 22050.0, 2),
+                    "latency_s": elapsed,
+                })
+            except Exception as exc:
+                return self._send_json({"error": str(exc)}, status=500)
+        elif self.path == "/api/audio":
+            try:
+                t0 = time.perf_counter()
+                audio_np, sr = sf.read(io.BytesIO(raw), dtype="float32")
+                if audio_np.ndim > 1:
+                    audio_np = audio_np.mean(axis=1)
+                recognized, reply, wav = PIPELINE.process_audio(torch.from_numpy(audio_np))
+                arr = _to_wav_bytes(wav)
+                wav_path = Path(tempfile.gettempdir()) / "sva_latest.wav"
+                sf.write(str(wav_path), arr, 22050, format="WAV")
+                elapsed = round(time.perf_counter() - t0, 2)
+                return self._send_json({
+                    "user": recognized,
+                    "assistant": reply,
+                    "audio_url": "/api/latest.wav",
+                    "duration_s": round(len(arr) / 22050.0, 2),
+                    "latency_s": elapsed,
                 })
             except Exception as exc:
                 return self._send_json({"error": str(exc)}, status=500)
