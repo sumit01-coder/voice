@@ -51,8 +51,13 @@ class SVAPipeline:
             temperature=0.8,
             top_k=20,
         )
+        lower_out = full_output.lower()
+        marker = "assistant:"
         if full_output.startswith(prompt):
             reply = full_output[len(prompt) :].strip()
+        elif marker in lower_out:
+            idx = lower_out.rfind(marker) + len(marker)
+            reply = full_output[idx:].strip()
         else:
             reply = full_output.strip()
         if not reply:
@@ -62,7 +67,33 @@ class SVAPipeline:
 
     @torch.no_grad()
     def _synthesize(self, text: str) -> torch.Tensor:
-        return self.bundle.tts.synthesize(text).cpu()
+        import re
+
+        # Chunk into <=90 char clauses so AttentionTTSModel stays in its trained window
+        parts = [p.strip() for p in re.split(r"(?<=[.!?,])\s+", text.strip()) if p.strip()]
+        chunks = []
+        for p in parts:
+            while len(p) > 90:
+                cut = p.rfind(" ", 0, 90)
+                cut = cut if cut > 20 else 90
+                chunks.append(p[:cut].strip())
+                p = p[cut:].strip()
+            if p:
+                chunks.append(p)
+        if not chunks:
+            chunks = ["okay"]
+        if len(chunks) == 1:
+            return self.bundle.tts.synthesize(chunks[0]).cpu()
+        wavs = []
+        pause = torch.zeros(1, int(22050 * 0.12))
+        for i, chunk in enumerate(chunks):
+            w = self.bundle.tts.synthesize(chunk).cpu()
+            if w.dim() == 1:
+                w = w.unsqueeze(0)
+            wavs.append(w)
+            if i < len(chunks) - 1:
+                wavs.append(pause)
+        return torch.cat(wavs, dim=-1)
 
     def process_text(self, text: str) -> Tuple[str, torch.Tensor]:
         """Process text input through Memory -> Brain -> TTS."""
