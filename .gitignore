@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.env
+
+# Checkpoints, datasets, and large binaries
+checkpoints/*.pt
+checkpoints/*.pth
+checkpoints/*.safetensors
+checkpoints/*.npz
+datasets/raw/
+datasets/processed/
+experiments/runs/
+*.wav
+*.mp3
+*.flac
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
