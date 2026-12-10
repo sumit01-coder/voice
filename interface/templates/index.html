@@ -142,8 +142,10 @@
       if (audioUrl) {
         const audio = document.createElement("audio");
         audio.controls = true;
+        audio.autoplay = true;
         audio.src = audioUrl + "?t=" + Date.now();
         div.appendChild(audio);
+        audio.play().catch(() => {});
       }
       chat.appendChild(div);
       chat.scrollTop = chat.scrollHeight;
