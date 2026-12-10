@@ -560,96 +560,186 @@
       } catch (_) {}
     }
 
-    // Living Multi-Layer Aurora + Transformer Orbit + Audio-Reactive Orb
+    // Volumetric 3D Plasma & Siri/Gemini Light-Ribbon Orb (HiDPI + Smooth Lerp)
+    let smoothEnergy = 0;
+    let smoothSpeed = 0.025;
+    let pointerX = 0, pointerY = 0;
+
+    orbCanvas.addEventListener("mousemove", (e) => {
+      const r = orbCanvas.getBoundingClientRect();
+      pointerX = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      pointerY = ((e.clientY - r.top) / r.height - 0.5) * 2;
+    });
+    orbCanvas.addEventListener("mouseleave", () => { pointerX = 0; pointerY = 0; });
+
     function renderOrb() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = orbCanvas.getBoundingClientRect();
+      const targetW = Math.max(120, Math.round(rect.width * dpr));
+      const targetH = Math.max(120, Math.round(rect.height * dpr));
+      if (orbCanvas.width !== targetW || orbCanvas.height !== targetH) {
+        orbCanvas.width = targetW;
+        orbCanvas.height = targetH;
+      }
+
       const w = orbCanvas.width, h = orbCanvas.height;
-      const cx = w / 2, cy = h / 2;
+      const cx = w / 2 + pointerX * (w * 0.025);
+      const cy = h / 2 + pointerY * (h * 0.025);
+      const sphereR = Math.min(w, h) * 0.28;
       octx.clearRect(0, 0, w, h);
 
-      let audioEnergy = 0;
+      let targetEnergy = mode === "idle" ? 0.08 : mode === "thinking" ? 0.45 : mode === "listening" ? 0.65 : 0.4;
       if (mode === "speaking" && analyser && freqData) {
         analyser.getByteFrequencyData(freqData);
         let sum = 0;
         for (let i = 0; i < freqData.length; i++) sum += freqData[i];
-        audioEnergy = sum / (freqData.length * 255);
+        targetEnergy = 0.25 + (sum / (freqData.length * 255)) * 1.1;
       }
+      smoothEnergy += (targetEnergy - smoothEnergy) * 0.12;
 
-      const speed = mode === "thinking" ? 0.085 : mode === "speaking" ? 0.11 + audioEnergy * 0.09 : mode === "listening" ? 0.095 : 0.025;
-      tPhase += speed;
+      const targetSpd = mode === "thinking" ? 0.055 : mode === "speaking" ? 0.065 + smoothEnergy * 0.05 : mode === "listening" ? 0.06 : 0.018;
+      smoothSpeed += (targetSpd - smoothSpeed) * 0.08;
+      tPhase += smoothSpeed;
 
-      const colors = mode === "listening"
-        ? ["#EF4444", "#EC4899", "#F59E0B"]
+      const palette = mode === "listening"
+        ? ["#FB7185", "#EC4899", "#F59E0B", "#F43F5E"]
         : mode === "thinking"
-        ? ["#38BDF8", "#818CF8", "#7C3AED", "#EC4899"]
+        ? ["#38BDF8", "#818CF8", "#A855F7", "#EC4899"]
         : mode === "speaking"
-        ? ["#10B981", "#38BDF8", "#EC4899"]
-        : ["#7C3AED", "#6366F1", "#EC4899"];
+        ? ["#34D399", "#38BDF8", "#818CF8", "#EC4899"]
+        : ["#7C3AED", "#6366F1", "#38BDF8", "#EC4899"];
 
-      // Aurora core glow
-      const coreR = 140 + audioEnergy * 26;
-      const glow = octx.createRadialGradient(cx + Math.cos(tPhase) * 10, cy + Math.sin(tPhase) * 10, 14, cx, cy, coreR);
-      glow.addColorStop(0, mode === "speaking" ? "rgba(16,185,129,0.44)" : mode === "thinking" ? "rgba(56,189,248,0.42)" : "rgba(124,58,237,0.38)");
-      glow.addColorStop(0.55, "rgba(236,72,153,0.16)");
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      octx.fillStyle = glow;
+      // 1. Soft Ambient Outer Aura
+      const auraR = sphereR * (1.85 + smoothEnergy * 0.35);
+      const aura = octx.createRadialGradient(cx, cy, sphereR * 0.3, cx, cy, auraR);
+      aura.addColorStop(0, mode === "speaking" ? "rgba(52,211,153,0.34)" : mode === "thinking" ? "rgba(56,189,248,0.36)" : "rgba(124,58,237,0.34)");
+      aura.addColorStop(0.55, "rgba(236,72,153,0.12)");
+      aura.addColorStop(1, "rgba(0,0,0,0)");
+      octx.fillStyle = aura;
       octx.beginPath();
-      octx.arc(cx, cy, coreR, 0, Math.PI * 2);
+      octx.arc(cx, cy, auraR, 0, Math.PI * 2);
       octx.fill();
 
-      // Morphing harmonic wave rings
-      const baseR = 58 + audioEnergy * 16;
-      const rings = mode === "thinking" ? 4 : 3;
-      for (let r = 0; r < rings; r++) {
+      // 2. Clipped Volumetric 3D Plasma Core
+      octx.save();
+      octx.beginPath();
+      octx.arc(cx, cy, sphereR * (1 + smoothEnergy * 0.08), 0, Math.PI * 2);
+      octx.clip();
+
+      // Dark glass sphere base
+      const baseGrad = octx.createRadialGradient(cx - sphereR * 0.3, cy - sphereR * 0.3, sphereR * 0.1, cx, cy, sphereR * 1.1);
+      baseGrad.addColorStop(0, "rgba(49, 46, 129, 0.92)");
+      baseGrad.addColorStop(0.65, "rgba(17, 24, 39, 0.96)");
+      baseGrad.addColorStop(1, "rgba(9, 13, 22, 1)");
+      octx.fillStyle = baseGrad;
+      octx.fillRect(cx - sphereR * 1.2, cy - sphereR * 1.2, sphereR * 2.4, sphereR * 2.4);
+
+      // Additive swirling plasma blobs inside sphere
+      octx.globalCompositeOperation = "lighter";
+      for (let b = 0; b < 5; b++) {
+        const ang = tPhase * (0.9 + b * 0.25) + b * 1.3;
+        const dist = sphereR * (0.28 + 0.14 * Math.sin(tPhase + b));
+        const bx = cx + Math.cos(ang) * dist;
+        const by = cy + Math.sin(ang * 1.15) * dist;
+        const br = sphereR * (0.68 + smoothEnergy * 0.2);
+        const blob = octx.createRadialGradient(bx, by, 0, bx, by, br);
+        blob.addColorStop(0, palette[b % palette.length]);
+        blob.addColorStop(0.5, palette[(b + 1) % palette.length] + "55");
+        blob.addColorStop(1, "rgba(0,0,0,0)");
+        octx.globalAlpha = 0.68;
+        octx.fillStyle = blob;
         octx.beginPath();
-        const pts = 84;
-        const amp = (mode === "speaking" ? 12 + audioEnergy * 18 : mode === "listening" ? 13 : mode === "thinking" ? 10 : 4.5);
-        for (let i = 0; i <= pts; i++) {
-          const ang = (i / pts) * Math.PI * 2;
-          const wave = Math.sin(ang * (3 + r) + tPhase * (r % 2 === 0 ? 1.5 : -1.3)) * amp
-                     + Math.cos(ang * 5 - tPhase * 1.9) * (amp * 0.45);
-          const rad = baseR + r * 15 + wave;
-          const x = cx + Math.cos(ang) * rad;
-          const y = cy + Math.sin(ang) * rad;
+        octx.arc(bx, by, br, 0, Math.PI * 2);
+        octx.fill();
+      }
+
+      // 3. Silky Siri/Gemini Internal Light Ribbons
+      for (let l = 0; l < 3; l++) {
+        octx.beginPath();
+        const steps = 48;
+        for (let i = 0; i <= steps; i++) {
+          const u = (i / steps) * 2 - 1; // -1..1
+          const x = cx + u * sphereR * 1.05;
+          const env = Math.cos(u * Math.PI * 0.5);
+          const wave = Math.sin(u * 4.5 + tPhase * (2.2 + l * 0.6) + l * 2.1) * sphereR * (0.18 + smoothEnergy * 0.24) * env;
+          const y = cy + wave + Math.cos(tPhase + l) * sphereR * 0.08;
           if (i === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
         }
-        octx.closePath();
-        octx.strokeStyle = colors[r % colors.length];
-        octx.lineWidth = 2.6;
-        octx.globalAlpha = 0.78 - r * 0.14;
+        octx.strokeStyle = palette[(l + 2) % palette.length];
+        octx.lineWidth = Math.max(1.5, sphereR * 0.045);
+        octx.globalAlpha = 0.72;
         octx.stroke();
       }
-      octx.globalAlpha = 1.0;
 
-      // Ambient orbiting particles + Transformer attention nodes
+      // 4. Glassy 3D Specular Highlight & Rim
+      octx.globalCompositeOperation = "source-over";
+      const spec = octx.createRadialGradient(cx - sphereR * 0.38, cy - sphereR * 0.38, 1, cx - sphereR * 0.28, cy - sphereR * 0.28, sphereR * 0.75);
+      spec.addColorStop(0, "rgba(255, 255, 255, 0.42)");
+      spec.addColorStop(0.45, "rgba(255, 255, 255, 0.08)");
+      spec.addColorStop(1, "rgba(255, 255, 255, 0)");
+      octx.fillStyle = spec;
+      octx.fillRect(cx - sphereR, cy - sphereR, sphereR * 2, sphereR * 2);
+      octx.restore();
+
+      // Subtle glowing glass rim ring
+      octx.beginPath();
+      octx.arc(cx, cy, sphereR * (1 + smoothEnergy * 0.08), 0, Math.PI * 2);
+      const rim = octx.createLinearGradient(cx - sphereR, cy - sphereR, cx + sphereR, cy + sphereR);
+      rim.addColorStop(0, "rgba(255,255,255,0.45)");
+      rim.addColorStop(0.5, palette[0] + "88");
+      rim.addColorStop(1, palette[2] + "99");
+      octx.strokeStyle = rim;
+      octx.lineWidth = Math.max(1.5, dpr * 1.4);
+      octx.stroke();
+
+      // 5. Outer Halo Ring + Orbital Energy Motes
+      if (mode === "thinking" || mode === "speaking" || mode === "listening") {
+        const ringR = sphereR * (1.28 + smoothEnergy * 0.14);
+        octx.save();
+        octx.translate(cx, cy);
+        octx.rotate(tPhase * 0.6);
+        octx.setLineDash([sphereR * 0.35, sphereR * 0.22]);
+        octx.beginPath();
+        octx.arc(0, 0, ringR, 0, Math.PI * 2);
+        octx.strokeStyle = palette[0];
+        octx.globalAlpha = 0.55;
+        octx.lineWidth = Math.max(1.5, dpr * 1.2);
+        octx.stroke();
+        octx.restore();
+      }
+
       particles.forEach((p, idx) => {
-        const mult = mode === "thinking" ? 3.2 : mode === "speaking" ? 2.4 : 1.0;
+        const mult = mode === "thinking" ? 2.8 : mode === "speaking" ? 2.2 : 0.7;
         p.angle += p.speed * mult;
-        const rad = p.radius + Math.sin(tPhase + idx) * 6 + audioEnergy * 18;
+        const rad = sphereR * (1.18 + (idx % 3) * 0.16) + Math.sin(tPhase * 1.4 + idx) * (sphereR * 0.07);
         const px = cx + Math.cos(p.angle) * rad;
         const py = cy + Math.sin(p.angle) * rad;
-        octx.fillStyle = colors[idx % colors.length];
-        octx.globalAlpha = mode === "idle" ? 0.35 : 0.75;
+        octx.fillStyle = palette[idx % palette.length];
+        octx.globalAlpha = mode === "idle" ? 0.32 : 0.78;
         octx.beginPath();
-        octx.arc(px, py, mode === "thinking" ? p.size * 1.35 : p.size, 0, Math.PI * 2);
+        octx.arc(px, py, p.size * dpr * 0.65, 0, Math.PI * 2);
         octx.fill();
       });
       octx.globalAlpha = 1.0;
 
-      // Radial audio harmonic bars when speaking
+      // 6. Audio-Reactive Radial Harmonic Bars when Speaking
       if (mode === "speaking" && freqData) {
-        const count = 32;
+        const count = 40;
         for (let i = 0; i < count; i++) {
-          const val = (freqData[i % freqData.length] || 20) / 255;
-          const a = (i / count) * Math.PI * 2 + tPhase * 0.4;
-          const r0 = 96;
-          const r1 = r0 + 6 + val * 30;
-          octx.strokeStyle = i % 2 === 0 ? "#38BDF8" : "#EC4899";
-          octx.lineWidth = 2.5;
+          const val = (freqData[i % freqData.length] || 24) / 255;
+          const a = (i / count) * Math.PI * 2 + tPhase * 0.35;
+          const r0 = sphereR * 1.15;
+          const r1 = r0 + (4 + val * 22) * dpr;
+          octx.strokeStyle = palette[i % palette.length];
+          octx.lineWidth = Math.max(1.5, dpr * 1.4);
+          octx.lineCap = "round";
+          octx.globalAlpha = 0.8;
           octx.beginPath();
           octx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
           octx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
           octx.stroke();
         }
+        octx.globalAlpha = 1.0;
       }
 
       requestAnimationFrame(renderOrb);
