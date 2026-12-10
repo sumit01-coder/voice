@@ -1,0 +1,48 @@
+sample_rate: 22050
+n_mels: 80
+d_model: 256
+n_layers: 4
+n_heads: 4
+hop_length: 256
+learning_rate: 3.0e-4
+max_len: 512
+dropout: 0.1
+upsample_rates: [8, 8, 2, 2]
+upsample_initial_channel: 256
+
+vocab:
+  - "<pad>"
+  - "<unk>"
+  - " "
+  - "a"
+  - "b"
+  - "c"
+  - "d"
+  - "e"
+  - "f"
+  - "g"
+  - "h"
+  - "i"
+  - "j"
+  - "k"
+  - "l"
+  - "m"
+  - "n"
+  - "o"
+  - "p"
+  - "q"
+  - "r"
+  - "s"
+  - "t"
+  - "u"
+  - "v"
+  - "w"
+  - "x"
+  - "y"
+  - "z"
+  - "."
+  - ","
+  - "!"
+  - "?"
+  - "'"
+  - "-"
