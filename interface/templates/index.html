@@ -988,8 +988,9 @@
           fillAIBubble(thinkingEl, "Error: " + data.error, null, "Error");
           setOrbMode("idle", "Ready");
         } else {
-          const meta = `${data.duration_s || 0}s audio · ${data.latency_s || 0}s`;
-          telemetryPill.innerHTML = `<span class="live-dot"></span> Latency ${data.latency_s}s · ${data.duration_s}s WAV`;
+          const nlpTag = (data.nlp && data.nlp.intent) ? `NLP: ${data.nlp.intent} (${data.nlp.sentiment}) · ` : "";
+          const meta = `${nlpTag}${data.duration_s || 0}s audio · ${data.latency_s || 0}s`;
+          telemetryPill.innerHTML = `<span class="live-dot"></span> ${nlpTag}Latency ${data.latency_s}s · ${data.duration_s}s WAV`;
           fillAIBubble(thinkingEl, data.assistant || "(no response)", data.audio_url, meta);
         }
       } catch (err) {
@@ -1075,7 +1076,8 @@
         } else {
           addUserBubble(data.user || "(voice input)");
           chatInner.appendChild(thinkingEl);
-          fillAIBubble(thinkingEl, data.assistant || "(no response)", data.audio_url, `${data.duration_s}s audio`);
+          const nlpTag = (data.nlp && data.nlp.intent) ? `NLP: ${data.nlp.intent} (${data.nlp.sentiment}) · ` : "";
+          fillAIBubble(thinkingEl, data.assistant || "(no response)", data.audio_url, `${nlpTag}${data.duration_s}s audio`);
         }
       }
     }

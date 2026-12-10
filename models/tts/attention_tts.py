@@ -1,4 +1,4 @@
-"""Attention-aligned Tacotron-style English TTS model for SVA-TTS."""
+"""Attention-aligned Tacotron-style English TTS model for SVA-TTS (v4 char + v5 phoneme)."""
 
 from __future__ import annotations
 
@@ -9,11 +9,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from models.tts.text_encoder import DEFAULT_VOCAB, build_vocab_map, encode_text
-from models.tts.vocoder import mel_to_waveform_griffin_lim
+from models.tts.vocoder import clean_waveform, mel_to_waveform_griffin_lim
+from nlp.phonemizer import PHONEME_VOCAB, build_phoneme_vocab_map, encode_phonemes
+from nlp.text_normalizer import normalize_for_speech
 
 
 class AttentionTTSModel(nn.Module):
-    """Encoder-Decoder Attention TTS with Guided Attention support and Griffin-Lim synthesis."""
+    """Encoder-Decoder Attention TTS supporting both character (v4) and phoneme (v5) vocabs."""
 
     def __init__(
         self,
@@ -26,11 +28,17 @@ class AttentionTTSModel(nn.Module):
         sample_rate: int = 22050,
         hop_length: int = 256,
         reduction_factor: int = 2,
+        use_phonemes: bool = False,
     ) -> None:
         super().__init__()
-        self.vocab_map = build_vocab_map(DEFAULT_VOCAB)
+        self.use_phonemes = use_phonemes
+        if use_phonemes:
+            self.vocab_map = build_phoneme_vocab_map(PHONEME_VOCAB)
+        else:
+            self.vocab_map = build_vocab_map(DEFAULT_VOCAB)
         if vocab_size is None:
             vocab_size = len(self.vocab_map)
+
         self.n_mels = n_mels
         self.enc_dim = enc_dim
         self.dec_dim = dec_dim
@@ -86,7 +94,7 @@ class AttentionTTSModel(nn.Module):
         self.mel_proj = nn.Linear(dec_dim + enc_dim, n_mels * self.r)
         self.stop_proj = nn.Linear(dec_dim + enc_dim, 1)
 
-        # 5-layer PostNet residual refiner
+        # PostNet residual refiner
         self.postnet = nn.Sequential(
             nn.Conv1d(n_mels, 256, 5, padding=2),
             nn.BatchNorm1d(256),
@@ -129,17 +137,16 @@ class AttentionTTSModel(nn.Module):
         self,
         token_ids: torch.Tensor,
         target_mel: torch.Tensor,
+        teacher_forcing_ratio: float = 1.0,
     ) -> Dict[str, torch.Tensor]:
-        """Teacher-forced forward pass. target_mel: [B, n_mels, T_mel] (standardized)."""
+        """Teacher-forced (or scheduled-sampled) forward pass. target_mel: [B, n_mels, T_mel]."""
         B, _, T_mel = target_mel.shape
         T_text = token_ids.size(1)
-        device = token_ids.device
 
         enc_out = self.encode(token_ids)
         processed_k = self.k_proj(enc_out)
         text_mask = token_ids.eq(0)
 
-        # Group target mel into steps of r frames
         n_steps = T_mel // self.r
         h_attn = enc_out.new_zeros(B, self.dec_dim)
         c_attn = enc_out.new_zeros(B, self.dec_dim)
@@ -166,12 +173,18 @@ class AttentionTTSModel(nn.Module):
             mel_outs.append(mel_step)
             stop_outs.append(stop_step)
             attn_hist.append(attn_w)
-            prev_frame = target_mel[:, :, (t + 1) * self.r - 1]
 
-        mel_before = torch.cat(mel_outs, dim=-1)  # [B, n_mels, n_steps*r]
+            gt_next = target_mel[:, :, (t + 1) * self.r - 1]
+            if teacher_forcing_ratio >= 1.0 or not self.training:
+                prev_frame = gt_next
+            else:
+                use_gt = (torch.rand(B, 1, device=enc_out.device) < teacher_forcing_ratio).float()
+                prev_frame = use_gt * gt_next + (1.0 - use_gt) * mel_step[:, :, -1]
+
+        mel_before = torch.cat(mel_outs, dim=-1)
         mel_after = mel_before + self.postnet(mel_before)
-        stop_logits = torch.cat(stop_outs, dim=-1)  # [B, n_steps]
-        alignments = torch.stack(attn_hist, dim=1)  # [B, n_steps, T_text]
+        stop_logits = torch.cat(stop_outs, dim=-1)
+        alignments = torch.stack(attn_hist, dim=1)
         return {
             "mel_before": mel_before,
             "mel_after": mel_after,
@@ -187,10 +200,11 @@ class AttentionTTSModel(nn.Module):
         # Tacotron-style PreNet dropout stays active during inference
         self.prenet.train()
         device = next(self.parameters()).device
-        clean = text.strip()
-        if not clean:
-            clean = "hello"
-        token_ids = encode_text(clean, self.vocab_map).unsqueeze(0).to(device)
+        clean = normalize_for_speech(text or "") or "hello"
+        if self.use_phonemes:
+            token_ids = encode_phonemes(clean, self.vocab_map, add_eos=True).unsqueeze(0).to(device)
+        else:
+            token_ids = encode_text(clean, self.vocab_map).unsqueeze(0).to(device)
         B, T_text = token_ids.shape
 
         enc_out = self.encode(token_ids)
@@ -240,8 +254,7 @@ class AttentionTTSModel(nn.Module):
         log_mel = mel_std * self.mel_std + self.mel_mean
         if self.neural_vocoder is not None:
             waveform = self.neural_vocoder(log_mel)
-            peak = waveform.abs().amax(dim=-1, keepdim=True).clamp(min=1e-6)
-            waveform = (waveform / peak) * 0.85
+            waveform = clean_waveform(waveform, sample_rate=self.sample_rate, target_peak=0.85)
         else:
             waveform = mel_to_waveform_griffin_lim(
                 log_mel, sample_rate=self.sample_rate, hop_length=self.hop_length, n_iter=60

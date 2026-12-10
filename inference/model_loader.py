@@ -12,7 +12,8 @@ from models.asr.train import SVAASRModel, load_checkpoint as load_asr_checkpoint
 from models.brain.transformer import SVABrainLM
 from models.tts.attention_tts import AttentionTTSModel
 from models.tts.train import SVATTSModel, load_checkpoint as load_tts_checkpoint
-from models.tts.vocoder import NeuralVocoder
+from models.tts.vocoder import NeuralVocoder, NeuralVocoderV5
+from nlp.phonemizer import PHONEME_VOCAB
 from tokenizer.tokenizer import BPETokenizer
 
 _SEED_CORPUS = [
@@ -139,8 +140,8 @@ def load_sva_models(
     if ckpt_dir is not None and (ckpt_dir / "asr.pt").exists():
         try:
             load_asr_checkpoint(ckpt_dir / "asr.pt", asr, map_location=device)
-        except RuntimeError as exc:
-            print(f"Skipping incompatible asr.pt ({exc})")
+        except RuntimeError:
+            print("Skipping incompatible asr.pt (architecture mismatch; awaiting v2 checkpoint)")
     asr.eval()
 
     brain = _load_brain(ckpt_dir, tokenizer, device)
@@ -148,17 +149,29 @@ def load_sva_models(
 
     att_ckpt = None
     if ckpt_dir is not None:
-        if (ckpt_dir / "tts_acoustic_v4.pt").exists():
-            att_ckpt = ckpt_dir / "tts_acoustic_v4.pt"
-        elif (ckpt_dir / "tts_attention.pt").exists():
-            att_ckpt = ckpt_dir / "tts_attention.pt"
+        for fname in ("tts_acoustic_v5.pt", "tts_acoustic_v4.pt", "tts_attention.pt"):
+            if (ckpt_dir / fname).exists():
+                att_ckpt = ckpt_dir / fname
+                break
 
     if att_ckpt is not None:
         raw_att = torch.load(att_ckpt, map_location=device, weights_only=True)
         att_sd = raw_att["model_state_dict"] if "model_state_dict" in raw_att else raw_att
-        tts = AttentionTTSModel().to(device)
+        emb_vocab = int(att_sd["emb.weight"].shape[0]) if "emb.weight" in att_sd else 35
+        use_phonemes = (emb_vocab == len(PHONEME_VOCAB)) or bool(
+            isinstance(raw_att, dict) and raw_att.get("use_phonemes", False)
+        )
+        tts = AttentionTTSModel(vocab_size=emb_vocab, use_phonemes=use_phonemes).to(device)
         tts.load_state_dict(att_sd)
-        if ckpt_dir is not None and (ckpt_dir / "vocoder_v4.pt").exists():
+
+        if (ckpt_dir / "vocoder_v5.pt").exists():
+            raw_voc = torch.load(ckpt_dir / "vocoder_v5.pt", map_location=device, weights_only=True)
+            voc_sd = raw_voc["model_state_dict"] if "model_state_dict" in raw_voc else raw_voc
+            voc = NeuralVocoderV5().to(device)
+            voc.load_state_dict(voc_sd)
+            voc.eval()
+            tts.neural_vocoder = voc
+        elif (ckpt_dir / "vocoder_v4.pt").exists():
             raw_voc = torch.load(ckpt_dir / "vocoder_v4.pt", map_location=device, weights_only=True)
             voc_sd = raw_voc["model_state_dict"] if "model_state_dict" in raw_voc else raw_voc
             voc = NeuralVocoder().to(device)
@@ -178,8 +191,8 @@ def load_sva_models(
                 else:
                     load_tts_checkpoint(ckpt_dir / "tts.pt", tts)
                 tts.vocoder_trained = True
-            except RuntimeError as exc:
-                print(f"Skipping incompatible tts.pt ({exc})")
+            except RuntimeError:
+                print("Skipping incompatible tts.pt")
         tts.eval()
 
     return SVAModelBundle(

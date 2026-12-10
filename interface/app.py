@@ -22,7 +22,7 @@ TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
 print("Loading SVA models offline...")
 BUNDLE = load_sva_models(checkpoints_dir=str(ROOT / "checkpoints"), device="cpu")
-MEMORY = ConversationMemory(max_turns=2)
+MEMORY = ConversationMemory(max_turns=6)
 PIPELINE = SVAPipeline(BUNDLE, memory=MEMORY)
 print("SVA models loaded.")
 
@@ -31,6 +31,19 @@ def _to_wav_bytes(wav) -> np.ndarray:
     if hasattr(wav, "detach"):
         wav = wav.detach().cpu().numpy()
     return np.asarray(wav, dtype=np.float32).squeeze()
+
+
+def _nlp_payload() -> dict:
+    a = PIPELINE.last_analysis
+    if a is None:
+        return {}
+    return {
+        "intent": a.intent,
+        "confidence": a.intent_confidence,
+        "sentiment": a.sentiment,
+        "entities": a.entities,
+        "normalized_text": a.normalized_text,
+    }
 
 
 class SVAHandler(BaseHTTPRequestHandler):
@@ -56,6 +69,8 @@ class SVAHandler(BaseHTTPRequestHandler):
                 "mode": "100% Offline Local",
                 "brain_params": sum(p.numel() for p in BUNDLE.brain.parameters()),
                 "tts_model": type(BUNDLE.tts).__name__,
+                "vocoder_model": type(BUNDLE.tts.neural_vocoder).__name__ if getattr(BUNDLE.tts, "neural_vocoder", None) else "GriffinLim",
+                "nlp_enabled": True,
                 "vocab_size": BUNDLE.tokenizer.vocab_size,
                 "turns": len(MEMORY),
             })
@@ -94,6 +109,7 @@ class SVAHandler(BaseHTTPRequestHandler):
                 return self._send_json({
                     "user": text,
                     "assistant": reply,
+                    "nlp": _nlp_payload(),
                     "audio_url": "/api/latest.wav",
                     "duration_s": round(len(arr) / 22050.0, 2),
                     "latency_s": elapsed,
@@ -122,6 +138,7 @@ class SVAHandler(BaseHTTPRequestHandler):
                 return self._send_json({
                     "user": recognized,
                     "assistant": reply,
+                    "nlp": _nlp_payload(),
                     "audio_url": "/api/latest.wav",
                     "duration_s": round(len(arr) / 22050.0, 2),
                     "latency_s": elapsed,
@@ -130,6 +147,7 @@ class SVAHandler(BaseHTTPRequestHandler):
                 return self._send_json({"error": str(exc)}, status=500)
         elif self.path == "/api/clear":
             MEMORY.clear()
+            PIPELINE.dialogue.user_name = None
             return self._send_json({"cleared": True})
         else:
             self.send_error(404)

@@ -7,15 +7,18 @@ from evaluation.tts_metrics import compute_mel_l1, compute_rtf
 from models.tts import (
     AcousticModel,
     NeuralVocoder,
+    NeuralVocoderV5,
     SVATTSModel,
     TextEncoder,
     build_vocab_map,
+    clean_waveform,
     encode_text,
     load_checkpoint,
     load_tts_config,
     save_checkpoint,
     train_step,
 )
+from models.tts.attention_tts import AttentionTTSModel
 
 
 def test_text_encoder_shape():
@@ -101,3 +104,21 @@ def test_tts_metrics():
     a = torch.zeros(1, 80, 10)
     b = torch.ones(1, 80, 10) * 2.0
     assert pytest.approx(compute_mel_l1(a, b), rel=1e-6) == 2.0
+
+
+def test_neural_vocoder_v5_and_clean_waveform():
+    voc_v5 = NeuralVocoderV5(n_mels=80, upsample_rates=(8, 8, 2, 2), upsample_initial_channel=64)
+    mel = torch.randn(1, 80, 8)
+    wav = voc_v5(mel)
+    assert wav.shape == (1, 8 * 256)
+    cleaned = clean_waveform(wav + 0.2, sample_rate=22050)
+    assert abs(float(cleaned.mean().item())) < 1e-3
+    assert float(cleaned.abs().max().item()) <= 0.851
+
+
+def test_attention_tts_phoneme_v5_mode():
+    tts_v5 = AttentionTTSModel(use_phonemes=True, enc_dim=64, dec_dim=64, prenet_dim=32, attn_dim=32)
+    wav = tts_v5.synthesize("It costs $5 at 3:30 pm.", max_steps=16)
+    assert wav.ndim == 2
+    assert wav.shape[0] == 1
+    assert wav.shape[1] > 0

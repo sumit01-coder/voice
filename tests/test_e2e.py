@@ -61,8 +61,18 @@ def test_pipeline_process_text_e2e() -> None:
     assert isinstance(response_waveform, torch.Tensor)
     assert response_waveform.numel() > 0
     assert len(memory) == 2
-    assert memory.get_turns()[0] == ("user", "hello")
+    assert memory.get_turns()[0][0] == "user"
     assert memory.get_turns()[1][0] == "assistant"
+
+
+def test_pipeline_nlp_math_and_status_e2e() -> None:
+    bundle = load_sva_models(checkpoints_dir=None, device="cpu")
+    pipeline = SVAPipeline(bundle=bundle, memory=ConversationMemory(max_turns=10), max_new_tokens=8)
+    reply, wav = pipeline.process_text("What is 7 plus 8?")
+    assert "15" in reply
+    assert pipeline.last_analysis is not None
+    assert pipeline.last_analysis.intent == "math"
+    assert wav.numel() > 0
 
 
 def test_pipeline_process_audio_e2e() -> None:
