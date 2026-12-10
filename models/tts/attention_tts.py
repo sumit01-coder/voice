@@ -206,8 +206,10 @@ class AttentionTTSModel(nn.Module):
 
         mel_outs = []
         min_steps = max(12, T_text * 2)
-        for step in range(max_steps):
-            # Keep PreNet dropout active or scaled cleanly at inference
+        step_limit = min(max_steps, max(40, T_text * 4))
+        last_peak = -1
+        stall_count = 0
+        for step in range(step_limit):
             prenet_out = self.prenet(prev_frame)
             h_attn, c_attn = self.attn_rnn(torch.cat([prenet_out, ctx], dim=-1), (h_attn, c_attn))
             attn_cat = torch.stack([attn_w, attn_cum], dim=1)
@@ -221,7 +223,15 @@ class AttentionTTSModel(nn.Module):
 
             mel_outs.append(mel_step)
             prev_frame = mel_step[:, :, -1]
-            if step >= min_steps and stop_prob > 0.5:
+
+            peak = int(attn_w.argmax(dim=-1).item())
+            if peak == last_peak:
+                stall_count += 1
+            else:
+                stall_count = 0
+                last_peak = peak
+
+            if step >= min_steps and (stop_prob > 0.30 or (peak >= max(0, T_text - 5) and stall_count >= 6)):
                 break
 
         mel_std = torch.cat(mel_outs, dim=-1)
