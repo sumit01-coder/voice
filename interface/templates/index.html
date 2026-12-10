@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SVA — Self-Developed Voice AI</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --panel: #131a2a;
+      --border: #1f2a44;
+      --accent: #38bdf8;
+      --accent2: #818cf8;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172036 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+    .app {
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 20px;
+    }
+    .sidebar, .main {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: var(--ok);
+      background: rgba(34, 197, 94, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .section-title { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.08em; margin: 14px 0 8px; }
+    .module-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.03);
+      margin-bottom: 6px; font-size: 0.85rem;
+    }
+    .module-item span:last-child { color: var(--ok); font-size: 0.75rem; }
+    .btn-clear {
+      width: 100%; margin-top: 14px; padding: 10px; border-radius: 10px;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      cursor: pointer; font-size: 0.85rem;
+    }
+    .btn-clear:hover { border-color: var(--accent); color: var(--text); }
+    .main { display: flex; flex-direction: column; height: 82vh; }
+    .wave-box {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; border-radius: 12px; background: rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.2); margin-bottom: 16px;
+    }
+    .bars { display: flex; align-items: center; gap: 4px; height: 24px; }
+    .bar { width: 4px; height: 8px; background: var(--accent); border-radius: 2px; transition: height 0.15s; }
+    .bars.active .bar { animation: pulse 0.7s infinite alternate; }
+    .bars.active .bar:nth-child(2) { animation-delay: 0.15s; }
+    .bars.active .bar:nth-child(3) { animation-delay: 0.3s; }
+    .bars.active .bar:nth-child(4) { animation-delay: 0.45s; }
+    @keyframes pulse { from { height: 6px; } to { height: 22px; } }
+    .chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+    .msg { max-width: 80%; padding: 12px 14px; border-radius: 12px; font-size: 0.92rem; line-height: 1.45; }
+    .msg.user { align-self: flex-end; background: #1e3a5f; border: 1px solid #2b5282; }
+    .msg.ai { align-self: flex-start; background: #182238; border: 1px solid var(--border); }
+    .input-row { display: flex; gap: 10px; margin-top: 14px; }
+    input[type="text"] {
+      flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0d1322; color: var(--text); font-size: 0.95rem; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    .btn-send {
+      padding: 0 20px; border-radius: 10px; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #0b0f19; font-weight: 600; cursor: pointer;
+    }
+    audio { width: 100%; margin-top: 8px; height: 32px; }
+    @media (max-width: 720px) { .app { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">SVA v1.0</div>
+      <div class="badge"><span class="dot"></span> 100% Offline Mode</div>
+      <div class="section-title">Active Modules</div>
+      <div class="module-item"><span>SVA-ASR</span><span>Ready</span></div>
+      <div class="module-item"><span>SVA-Brain (21M)</span><span>Ready</span></div>
+      <div class="module-item"><span>SVA-TTS</span><span>Ready</span></div>
+      <div class="module-item"><span>SVA-Memory</span><span>Local</span></div>
+      <button class="btn-clear" onclick="clearChat()">Clear Conversation</button>
+    </aside>
+    <main class="main">
+      <div class="wave-box">
+        <div class="bars" id="bars">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+        <div id="statusText" style="font-size:0.85rem;color:var(--muted);">SVA is ready. Type a message to speak with your local AI.</div>
+      </div>
+      <div class="chat" id="chat"></div>
+      <form class="input-row" onsubmit="sendMessage(event)">
+        <input id="promptInput" type="text" placeholder="Ask SVA anything (English)..." autocomplete="off" />
+        <button class="btn-send" type="submit">Send</button>
+      </form>
+    </main>
+  </div>
+  <script>
+    const chat = document.getElementById("chat");
+    const bars = document.getElementById("bars");
+    const statusText = document.getElementById("statusText");
+    const input = document.getElementById("promptInput");
+
+    function addMsg(role, text, audioUrl) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      div.textContent = text;
+      if (audioUrl) {
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.src = audioUrl + "?t=" + Date.now();
+        div.appendChild(audio);
+      }
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    async function sendMessage(e) {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = "";
+      addMsg("user", text);
+      bars.classList.add("active");
+      statusText.textContent = "SVA-Brain & SVA-TTS generating response...";
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({text})
+        });
+        const data = await res.json();
+        addMsg("ai", data.assistant || "(no response)", data.audio_url);
+      } finally {
+        bars.classList.remove("active");
+        statusText.textContent = "SVA is ready.";
+      }
+    }
+
+    async function clearChat() {
+      await fetch("/api/clear", {method: "POST"});
+      chat.innerHTML = "";
+    }
+  </script>
+</body>
+</html>

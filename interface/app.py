@@ -1,0 +1,108 @@
+"""Local offline web UI server for SVA (Self-developed Voice AI)."""
+import json
+import os
+import sys
+import tempfile
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import soundfile as sf
+from inference import SVAPipeline, load_sva_models
+from memory import ConversationMemory
+
+TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
+
+print("Loading SVA models offline...")
+try:
+    BUNDLE = load_sva_models(checkpoints_dir=str(ROOT / "checkpoints"), device="cpu")
+except Exception as exc:
+    print(f"Checkpoint mismatch ({exc}); loading base SVA architecture...")
+    BUNDLE = load_sva_models(checkpoints_dir=None, device="cpu")
+MEMORY = ConversationMemory(max_turns=20)
+PIPELINE = SVAPipeline(BUNDLE, memory=MEMORY)
+print("SVA models loaded.")
+
+
+class SVAHandler(BaseHTTPRequestHandler):
+    def _send_json(self, data: dict, status: int = 200):
+        body = json.dumps(data).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/" or self.path == "/index.html":
+            html = (TEMPLATES_DIR / "index.html").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+        elif self.path == "/api/status":
+            self._send_json({
+                "status": "online",
+                "mode": "offline-local",
+                "models": ["SVA-ASR", "SVA-Brain", "SVA-TTS", "SVA-Memory"],
+                "turns": len(MEMORY.turns),
+            })
+        elif self.path.startswith("/api/latest.wav"):
+            wav_path = Path(tempfile.gettempdir()) / "sva_latest.wav"
+            if wav_path.exists():
+                data = wav_path.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "audio/wav")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+            else:
+                self.send_error(404)
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length", 0))
+        raw = self.rfile.read(length) if length > 0 else b"{}"
+        if self.path == "/api/chat":
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+                text = payload.get("text", "").strip()
+                if not text:
+                    return self._send_json({"error": "Empty text"}, status=400)
+                reply, wav = PIPELINE.process_text(text)
+                if hasattr(wav, "detach"):
+                    wav = wav.detach().cpu().numpy()
+                import numpy as np
+                wav = np.asarray(wav, dtype=np.float32).squeeze()
+                wav_path = Path(tempfile.gettempdir()) / "sva_latest.wav"
+                sf.write(str(wav_path), wav, 22050, format="WAV")
+                return self._send_json({
+                    "user": text,
+                    "assistant": reply,
+                    "audio_url": "/api/latest.wav",
+                })
+            except Exception as exc:
+                return self._send_json({"error": str(exc)}, status=500)
+        elif self.path == "/api/clear":
+            MEMORY.clear()
+            return self._send_json({"cleared": True})
+        else:
+            self.send_error(404)
+
+    def log_message(self, format, *args):
+        pass
+
+
+def main():
+    port = int(os.environ.get("SVA_PORT", "8000"))
+    server = HTTPServer(("127.0.0.1", port), SVAHandler)
+    print(f"SVA Web UI running at http://127.0.0.1:{port}")
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
