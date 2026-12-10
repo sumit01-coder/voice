@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Union
+from typing import Dict, Optional, Union
 
 import torch
 
@@ -36,12 +36,71 @@ class SVAModelBundle:
 
 
 def _init_tokenizer(ckpt_dir: Optional[Path]) -> BPETokenizer:
+    if ckpt_dir is not None:
+        for fname in ("vocabulary.json", "tokenizer.json"):
+            if (ckpt_dir / fname).exists():
+                return BPETokenizer.load(ckpt_dir / fname)
     tokenizer = BPETokenizer()
-    if ckpt_dir is not None and (ckpt_dir / "tokenizer.json").exists():
-        tokenizer.load(ckpt_dir / "tokenizer.json")
-    else:
-        tokenizer.train(_SEED_CORPUS, vocab_size=128)
+    tokenizer.train(_SEED_CORPUS, vocab_size=128)
     return tokenizer
+
+
+def _remap_kaggle_brain_state(sd: Dict[str, torch.Tensor]) -> Dict[str, torch.Tensor]:
+    """Map Kaggle train_sva_brain_kaggle.py keys to SVABrainLM keys if needed."""
+    if "tok_emb.weight" not in sd:
+        return sd
+    mapped: Dict[str, torch.Tensor] = {}
+    for k, v in sd.items():
+        if k == "tok_emb.weight":
+            mapped["embedding.token_emb.weight"] = v
+        elif k == "pos_emb.weight":
+            mapped["embedding.pos_emb.weight"] = v
+        elif ".attn.mask" in k:
+            continue
+        else:
+            nk = (
+                k.replace(".attn.qkv.", ".attn.qkv_proj.")
+                .replace(".attn.proj.", ".attn.out_proj.")
+                .replace(".mlp.", ".ffn.")
+            )
+            mapped[nk] = v
+    return mapped
+
+
+def _load_brain(ckpt_dir: Optional[Path], tokenizer: BPETokenizer, device: str) -> SVABrainLM:
+    if ckpt_dir is not None and (ckpt_dir / "brain.pt").exists():
+        raw = torch.load(ckpt_dir / "brain.pt", map_location=device, weights_only=True)
+        sd = raw["model_state_dict"] if "model_state_dict" in raw else raw
+        sd = _remap_kaggle_brain_state(sd)
+        vocab_size, d_model = sd["embedding.token_emb.weight"].shape
+        max_seq_len = sd["embedding.pos_emb.weight"].shape[0]
+        d_ff = sd["blocks.0.ffn.0.weight"].shape[0]
+        n_layers = sum(1 for k in sd if k.endswith(".ln1.weight"))
+        has_bias = "blocks.0.attn.qkv_proj.bias" in sd
+        brain_cfg = {
+            "vocab_size": vocab_size,
+            "n_layers": n_layers,
+            "n_heads": max(4, d_model // 64),
+            "d_model": d_model,
+            "d_ff": d_ff,
+            "max_seq_len": max_seq_len,
+            "dropout": 0.0,
+            "qkv_bias": has_bias,
+        }
+        brain = SVABrainLM(brain_cfg).to(device)
+        brain.load_state_dict(sd, strict=False)
+        return brain
+
+    brain_cfg = {
+        "vocab_size": tokenizer.vocab_size,
+        "n_layers": 2,
+        "n_heads": 4,
+        "d_model": 128,
+        "d_ff": 256,
+        "max_seq_len": 128,
+        "dropout": 0.0,
+    }
+    return SVABrainLM(brain_cfg).to(device)
 
 
 def load_sva_models(
@@ -55,27 +114,22 @@ def load_sva_models(
 
     asr = SVAASRModel().to(device)
     if ckpt_dir is not None and (ckpt_dir / "asr.pt").exists():
-        load_asr_checkpoint(ckpt_dir / "asr.pt", asr, map_location=device)
+        try:
+            load_asr_checkpoint(ckpt_dir / "asr.pt", asr, map_location=device)
+        except RuntimeError as exc:
+            print(f"Skipping incompatible asr.pt ({exc})")
     asr.eval()
 
-    brain_cfg = {
-        "vocab_size": tokenizer.vocab_size,
-        "n_layers": 2,
-        "n_heads": 4,
-        "d_model": 128,
-        "d_ff": 256,
-        "max_seq_len": 128,
-        "dropout": 0.0,
-    }
-    brain = SVABrainLM(brain_cfg).to(device)
-    if ckpt_dir is not None and (ckpt_dir / "brain.pt").exists():
-        state = torch.load(ckpt_dir / "brain.pt", map_location=device, weights_only=True)
-        brain.load_state_dict(state["model_state_dict"] if "model_state_dict" in state else state)
+    brain = _load_brain(ckpt_dir, tokenizer, device)
     brain.eval()
 
     tts = SVATTSModel().to(device)
     if ckpt_dir is not None and (ckpt_dir / "tts.pt").exists():
-        load_tts_checkpoint(ckpt_dir / "tts.pt", tts, map_location=device)
+        try:
+            load_tts_checkpoint(ckpt_dir / "tts.pt", tts, map_location=device)
+            tts.vocoder_trained = True
+        except RuntimeError as exc:
+            print(f"Skipping incompatible tts.pt ({exc})")
     tts.eval()
 
     return SVAModelBundle(

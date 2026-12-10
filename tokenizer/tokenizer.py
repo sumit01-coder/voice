@@ -220,7 +220,8 @@ class BPETokenizer:
         payload = json.loads(target.read_text(encoding="utf-8"))
         normalizer_cfg = payload.get("normalizer", {})
         tokenizer = cls(normalizer=EnglishNormalizer(lowercase=normalizer_cfg.get("lowercase", False)))
-        tokenizer.token_to_id = {k: int(v) for k, v in payload["token_to_id"].items()}
+        raw_vocab = payload.get("token_to_id") or payload.get("vocab")
+        tokenizer.token_to_id = {k: int(v) for k, v in raw_vocab.items()}
         tokenizer.id_to_token = {int(v): k for k, v in tokenizer.token_to_id.items()}
         tokenizer.merges = [tuple(pair) for pair in payload.get("merges", [])]
         tokenizer._merge_ranks = {pair: idx for idx, pair in enumerate(tokenizer.merges)}

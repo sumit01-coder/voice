@@ -16,11 +16,7 @@ from memory import ConversationMemory
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 
 print("Loading SVA models offline...")
-try:
-    BUNDLE = load_sva_models(checkpoints_dir=str(ROOT / "checkpoints"), device="cpu")
-except Exception as exc:
-    print(f"Checkpoint mismatch ({exc}); loading base SVA architecture...")
-    BUNDLE = load_sva_models(checkpoints_dir=None, device="cpu")
+BUNDLE = load_sva_models(checkpoints_dir=str(ROOT / "checkpoints"), device="cpu")
 MEMORY = ConversationMemory(max_turns=2)
 PIPELINE = SVAPipeline(BUNDLE, memory=MEMORY)
 print("SVA models loaded.")

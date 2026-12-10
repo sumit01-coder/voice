@@ -15,6 +15,7 @@ class CausalSelfAttention(nn.Module):
         n_heads: int,
         max_seq_len: int,
         dropout: float = 0.1,
+        qkv_bias: bool = False,
     ) -> None:
         super().__init__()
         if d_model % n_heads != 0:
@@ -25,8 +26,8 @@ class CausalSelfAttention(nn.Module):
         self.n_heads = n_heads
         self.head_dim = d_model // n_heads
 
-        self.qkv_proj = nn.Linear(d_model, 3 * d_model, bias=False)
-        self.out_proj = nn.Linear(d_model, d_model, bias=False)
+        self.qkv_proj = nn.Linear(d_model, 3 * d_model, bias=qkv_bias)
+        self.out_proj = nn.Linear(d_model, d_model, bias=qkv_bias)
         self.attn_drop = nn.Dropout(dropout)
         self.resid_drop = nn.Dropout(dropout)
 

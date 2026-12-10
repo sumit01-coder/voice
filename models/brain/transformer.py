@@ -26,6 +26,7 @@ class TransformerBlock(nn.Module):
         d_ff: int,
         max_seq_len: int,
         dropout: float = 0.1,
+        qkv_bias: bool = False,
     ) -> None:
         super().__init__()
         self.ln1 = nn.LayerNorm(d_model)
@@ -34,6 +35,7 @@ class TransformerBlock(nn.Module):
             n_heads=n_heads,
             max_seq_len=max_seq_len,
             dropout=dropout,
+            qkv_bias=qkv_bias,
         )
         self.ln2 = nn.LayerNorm(d_model)
         self.ffn = nn.Sequential(
@@ -63,6 +65,7 @@ class SVABrainLM(nn.Module):
         d_ff = int(_cfg_get(config, "d_ff"))
         max_seq_len = int(_cfg_get(config, "max_seq_len"))
         dropout = float(_cfg_get(config, "dropout", 0.1))
+        qkv_bias = bool(_cfg_get(config, "qkv_bias", False))
 
         self.max_seq_len = max_seq_len
         self.embedding = TokenAndPositionalEmbedding(
@@ -79,6 +82,7 @@ class SVABrainLM(nn.Module):
                     d_ff=d_ff,
                     max_seq_len=max_seq_len,
                     dropout=dropout,
+                    qkv_bias=qkv_bias,
                 )
                 for _ in range(n_layers)
             ]

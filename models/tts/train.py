@@ -8,7 +8,7 @@ import yaml
 
 from models.tts.acoustic_model import AcousticModel
 from models.tts.text_encoder import DEFAULT_VOCAB, TextEncoder, build_vocab_map, encode_text
-from models.tts.vocoder import NeuralVocoder
+from models.tts.vocoder import NeuralVocoder, mel_to_waveform_griffin_lim
 
 
 def load_tts_config(config_path: Union[str, Path] = "configs/tts_config.yaml") -> Dict[str, Any]:
@@ -54,6 +54,7 @@ class SVATTSModel(nn.Module):
             upsample_rates=tuple(cfg.get("upsample_rates", (8, 8, 2, 2))),
             upsample_initial_channel=cfg.get("upsample_initial_channel", 256),
         )
+        self.vocoder_trained = False
 
     def forward(
         self,
@@ -75,7 +76,12 @@ class SVATTSModel(nn.Module):
         device = next(self.parameters()).device
         token_ids = encode_text(text, self.vocab_map).unsqueeze(0).to(device)
         mel, _ = self.forward(token_ids)
-        waveform = self.vocoder(mel)
+        if self.vocoder_trained:
+            waveform = self.vocoder(mel)
+        else:
+            waveform = mel_to_waveform_griffin_lim(
+                mel, sample_rate=self.sample_rate, hop_length=self.hop_length
+            )
         if was_training:
             self.train()
         return waveform
