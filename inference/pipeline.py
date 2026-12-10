@@ -1,0 +1,77 @@
+"""Unified offline voice assistant pipeline: Audio -> ASR -> Memory -> Brain -> TTS -> Audio."""
+
+from __future__ import annotations
+
+from typing import Optional, Tuple
+
+import torch
+
+from inference.model_loader import SVAModelBundle
+from memory.conversation import ConversationMemory
+from models.brain.generate import generate_text
+
+_DEFAULT_ASR_VOCAB = list(" abcdefghijklmnopqrstuvwxyz'")
+
+
+class SVAPipeline:
+    """End-to-end offline SVA pipeline."""
+
+    def __init__(
+        self,
+        bundle: SVAModelBundle,
+        memory: Optional[ConversationMemory] = None,
+        max_new_tokens: int = 24,
+    ) -> None:
+        self.bundle = bundle
+        self.memory = memory if memory is not None else ConversationMemory(max_turns=20)
+        self.max_new_tokens = max_new_tokens
+
+    @torch.no_grad()
+    def _recognize(self, waveform: torch.Tensor) -> str:
+        if waveform.dim() == 1:
+            waveform = waveform.unsqueeze(0)
+        waveform = waveform.to(self.bundle.device, dtype=torch.float32)
+        log_probs, out_lengths = self.bundle.asr(waveform)
+        decoded = self.bundle.asr.decoder.greedy_decode(
+            log_probs,
+            lengths=out_lengths,
+            vocab=_DEFAULT_ASR_VOCAB,
+        )
+        text = decoded[0].strip() if decoded else ""
+        return text if text else "hello"
+
+    def _generate_reply(self, user_text: str) -> str:
+        self.memory.add_turn("user", user_text)
+        prompt = self.memory.format_context()
+        full_output = generate_text(
+            model=self.bundle.brain,
+            tokenizer=self.bundle.tokenizer,
+            prompt=prompt,
+            max_new_tokens=self.max_new_tokens,
+            temperature=0.8,
+            top_k=20,
+        )
+        if full_output.startswith(prompt):
+            reply = full_output[len(prompt) :].strip()
+        else:
+            reply = full_output.strip()
+        if not reply:
+            reply = "okay"
+        self.memory.add_turn("assistant", reply)
+        return reply
+
+    @torch.no_grad()
+    def _synthesize(self, text: str) -> torch.Tensor:
+        return self.bundle.tts.synthesize(text).cpu()
+
+    def process_text(self, text: str) -> Tuple[str, torch.Tensor]:
+        """Process text input through Memory -> Brain -> TTS."""
+        response_text = self._generate_reply(text)
+        response_waveform = self._synthesize(response_text)
+        return response_text, response_waveform
+
+    def process_audio(self, waveform: torch.Tensor) -> Tuple[str, str, torch.Tensor]:
+        """Process audio waveform through ASR -> Memory -> Brain -> TTS."""
+        recognized_text = self._recognize(waveform)
+        response_text, response_waveform = self.process_text(recognized_text)
+        return recognized_text, response_text, response_waveform
