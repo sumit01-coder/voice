@@ -57,8 +57,11 @@ class SVAHandler(BaseHTTPRequestHandler):
                 "brain_params": sum(p.numel() for p in BUNDLE.brain.parameters()),
                 "tts_model": type(BUNDLE.tts).__name__,
                 "vocab_size": BUNDLE.tokenizer.vocab_size,
-                "turns": len(MEMORY.get_history()),
+                "turns": len(MEMORY),
             })
+        elif self.path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
         elif self.path.startswith("/api/latest.wav"):
             wav_path = Path(tempfile.gettempdir()) / "sva_latest.wav"
             if wav_path.exists():
