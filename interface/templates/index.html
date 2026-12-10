@@ -1,490 +1,599 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="nebula">
+<html lang="en" data-theme="obsidian">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SVA — Self-Developed Voice AI</title>
+  <title>SVA Studio — Local Voice AI Platform</title>
   <style>
     :root {
       --font-sans: "Fira Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       --font-mono: "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
       --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-      --color-ok: #10B981;
-      --color-destructive: #EF4444;
+      --blue: #2563EB;
+      --blue-bright: #3B82F6;
+      --cyan: #0EA5E9;
+      --green: #10B981;
+      --green-bright: #22C55E;
+      --red: #EF4444;
     }
 
-    html[data-theme="nebula"] {
-      --bg: #090D16;
-      --bg-grad: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.16), transparent 55%),
-                 radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.10), transparent 45%);
-      --sidebar-bg: #0D1320;
-      --surface: #121A2B;
-      --surface-2: #182238;
-      --border: #23304C;
-      --text: #F8FAFC;
+    /* Theme 1: Obsidian (Black + White + Blue + Green) */
+    html[data-theme="obsidian"] {
+      --bg: #05070B;
+      --sidebar-bg: #080B12;
+      --surface: #0F1523;
+      --surface-2: #161F33;
+      --border: #1E293B;
+      --text: #FFFFFF;
       --muted: #94A3B8;
-      --primary: #7C3AED;
-      --secondary: #38BDF8;
-      --accent: #EC4899;
-      --user-bg: linear-gradient(135deg, #5B21B6, #4F46E5);
+      --primary: #2563EB;
+      --secondary: #10B981;
+      --user-bg: linear-gradient(135deg, #1D4ED8, #2563EB);
       --user-text: #FFFFFF;
+      --glow-a: rgba(37, 99, 235, 0.22);
+      --glow-b: rgba(16, 185, 129, 0.16);
     }
 
-    html[data-theme="midnight"] {
-      --bg: #050507;
-      --bg-grad: radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.06), transparent 50%);
-      --sidebar-bg: #0A0A0E;
-      --surface: #111116;
-      --surface-2: #18181F;
-      --border: #272732;
-      --text: #FAFAFA;
-      --muted: #A1A1AA;
-      --primary: #E4E4E7;
-      --secondary: #38BDF8;
-      --accent: #F43F5E;
-      --user-bg: #27272A;
-      --user-text: #FAFAFA;
+    /* Theme 2: Cobalt Blue */
+    html[data-theme="cobalt"] {
+      --bg: #040914;
+      --sidebar-bg: #071022;
+      --surface: #0C1932;
+      --surface-2: #132547;
+      --border: #1E3A5F;
+      --text: #F8FAFC;
+      --muted: #93C5FD;
+      --primary: #0EA5E9;
+      --secondary: #22C55E;
+      --user-bg: linear-gradient(135deg, #0284C7, #2563EB);
+      --user-text: #FFFFFF;
+      --glow-a: rgba(14, 165, 233, 0.25);
+      --glow-b: rgba(34, 197, 94, 0.18);
     }
 
+    /* Theme 3: Clean Light (White + Black + Blue + Green) */
     html[data-theme="light"] {
-      --bg: #FAF5FF;
-      --bg-grad: radial-gradient(circle at 50% 0%, rgba(124, 58, 237, 0.10), transparent 55%);
+      --bg: #F8FAFC;
       --sidebar-bg: #FFFFFF;
       --surface: #FFFFFF;
-      --surface-2: #F3ECFD;
-      --border: #E2D4FA;
-      --text: #0F172A;
+      --surface-2: #EFF6FF;
+      --border: #E2E8F0;
+      --text: #090D16;
       --muted: #475569;
-      --primary: #7C3AED;
-      --secondary: #6366F1;
-      --accent: #EC4899;
-      --user-bg: linear-gradient(135deg, #7C3AED, #6366F1);
+      --primary: #2563EB;
+      --secondary: #059669;
+      --user-bg: linear-gradient(135deg, #1D4ED8, #2563EB);
       --user-text: #FFFFFF;
+      --glow-a: rgba(37, 99, 235, 0.10);
+      --glow-b: rgba(16, 185, 129, 0.10);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: var(--font-sans);
-      font-size: 16px;
-      line-height: 1.55;
+      font-size: 15px;
+      line-height: 1.5;
       background-color: var(--bg);
-      background-image: var(--bg-grad);
       color: var(--text);
       height: 100vh;
       overflow: hidden;
       display: flex;
-      transition: background-color 420ms var(--ease-out), color 420ms var(--ease-out);
+      transition: background-color 350ms var(--ease-out), color 350ms var(--ease-out);
     }
 
-    /* Ambient theme transition sweep overlay */
-    .theme-sweep {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 50;
-      opacity: 0;
-      background: radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.25), transparent 70%);
-      transition: opacity 420ms var(--ease-out);
-    }
-    .theme-sweep.active { opacity: 1; }
-
-    /* Entrance Keyframes */
     @keyframes staggerUp {
-      from { opacity: 0; transform: translateY(14px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    @keyframes shimmerText {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
+    @keyframes dotPulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
 
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
-    }
-
-    @keyframes micRing {
+    @keyframes micPulse {
       0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.65); }
       70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
       100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
     }
 
-    @keyframes glowSpin {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1.15); opacity: 1; }
     }
 
     /* Sidebar */
     .sidebar {
-      width: 276px;
+      width: 268px;
       background: var(--sidebar-bg);
       border-right: 1px solid var(--border);
-      padding: 20px 16px;
+      padding: 16px 14px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 12px;
       flex-shrink: 0;
-      transition: transform 360ms var(--ease-out), background 420ms var(--ease-out), border-color 420ms var(--ease-out);
+      z-index: 20;
+      transition: width 280ms var(--ease-out), transform 280ms var(--ease-out), background 350ms ease, border-color 350ms ease;
+    }
+    .sidebar.collapsed { width: 0; padding: 0; overflow: hidden; border-right: none; }
+
+    .brand-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
 
-    .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .brand-left { display: flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-weight: 700; font-size: 1rem; }
-
-    .brand-dot {
-      width: 34px; height: 34px; border-radius: 11px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      background-size: 200% 200%;
-      animation: glowSpin 6s ease infinite;
-      color: #FFFFFF;
-      display: grid; place-items: center;
-      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
-      transition: transform 240ms var(--ease-spring);
+    .brand-left { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: #FFFFFF; display: grid; place-items: center; flex-shrink: 0;
     }
-    .brand-left:hover .brand-dot { transform: rotate(-6deg) scale(1.08); }
+    .brand-name { font-weight: 700; font-size: 0.98rem; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 0.72rem; color: var(--muted); display: block; }
 
-    .offline-chip {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 0.78rem; font-weight: 600; color: var(--color-ok);
+    .btn-collapse {
+      min-width: 36px; min-height: 36px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      display: grid; place-items: center; cursor: pointer;
+      transition: border-color 180ms ease, color 180ms ease;
+    }
+    .btn-collapse:hover { border-color: var(--primary); color: var(--text); }
+
+    .offline-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; border-radius: 10px;
       background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-      padding: 6px 12px; border-radius: 999px; width: fit-content;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      color: var(--green-bright); font-size: 0.8rem; font-weight: 600;
+    }
+    .offline-left { display: flex; align-items: center; gap: 8px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green-bright); animation: dotPulse 2s infinite; }
+
+    /* Sidebar Nav */
+    .nav-list { display: flex; flex-direction: column; gap: 4px; }
+    .nav-item {
+      min-height: 40px; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      font-family: var(--font-sans); font-size: 0.88rem; font-weight: 500;
+      display: flex; align-items: center; gap: 10px; cursor: pointer; text-align: left;
+      transition: all 180ms var(--ease-out);
+    }
+    .nav-item:hover { background: var(--surface); color: var(--text); }
+    .nav-item.active {
+      background: rgba(37, 99, 235, 0.16);
+      border-color: rgba(59, 130, 246, 0.35);
+      color: var(--text); font-weight: 600;
     }
 
-    .live-dot {
-      width: 7px; height: 7px; border-radius: 50%; background: var(--color-ok);
-      animation: dotPulse 2s infinite;
-    }
-
-    @keyframes dotPulse {
-      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
-      70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-    }
-
-    .sec-title {
-      font-family: var(--font-mono); font-size: 0.72rem;
+    .sec-label {
+      font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600;
       letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 4px;
     }
 
-    .theme-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-
-    .theme-pill {
-      min-height: 44px; border-radius: 10px;
+    /* Theme Grid (3 Cards) */
+    .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .theme-card {
+      min-height: 54px; padding: 6px 4px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-      font-family: var(--font-mono); font-size: 0.74rem; font-weight: 600;
-      cursor: pointer;
-      transition: transform 220ms var(--ease-spring), border-color 220ms ease, background 280ms ease, color 220ms ease;
+      font-size: 0.74rem; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      cursor: pointer; transition: all 180ms var(--ease-spring);
     }
-    .theme-pill:hover { transform: translateY(-2px); border-color: var(--primary); color: var(--text); }
-    .theme-pill.active {
-      border-color: var(--primary); color: var(--text); background: var(--surface-2);
-      box-shadow: 0 4px 12px rgba(124, 58, 237, 0.2);
+    .theme-card:hover { transform: translateY(-2px); border-color: var(--primary); color: var(--text); }
+    .theme-card.active {
+      border-color: var(--blue-bright);
+      background: rgba(37, 99, 235, 0.16);
+      color: var(--text);
     }
 
-    .mod-list { display: flex; flex-direction: column; gap: 8px; }
-
-    .mod-row {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 10px 12px; border-radius: 12px;
+    /* Neural Stack Cards */
+    .stack-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+    .stack-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px;
       background: var(--surface); border: 1px solid var(--border);
-      font-size: 0.85rem;
-      opacity: 0;
-      animation: staggerUp 460ms var(--ease-out) forwards;
-      transition: transform 240ms var(--ease-spring), border-color 220ms ease, background 420ms ease;
+      transition: transform 180ms var(--ease-spring), border-color 180ms ease;
     }
-    .mod-row:nth-child(1) { animation-delay: 60ms; }
-    .mod-row:nth-child(2) { animation-delay: 120ms; }
-    .mod-row:nth-child(3) { animation-delay: 180ms; }
-    .mod-row:nth-child(4) { animation-delay: 240ms; }
-    .mod-row:hover { transform: translateX(4px); border-color: var(--primary); }
+    .stack-card:hover { transform: translateX(3px); border-color: var(--primary); }
+    .stack-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .stack-ico {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(37, 99, 235, 0.14); color: var(--blue-bright);
+      display: grid; place-items: center; flex-shrink: 0;
+    }
+    .stack-title { font-size: 0.82rem; font-weight: 600; }
+    .stack-sub { font-family: var(--font-mono); font-size: 0.68rem; color: var(--muted); }
+    .pill-ok {
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+      color: var(--green-bright); background: rgba(16, 185, 129, 0.14);
+      padding: 2px 8px; border-radius: 999px;
+    }
 
-    .mod-row small { display: block; font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
-    .mod-ok { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; color: var(--color-ok); }
-
-    .btn-clear {
-      margin-top: auto; min-height: 44px; border-radius: 12px;
-      border: 1px solid var(--border); background: transparent; color: var(--muted);
-      font-weight: 600; font-size: 0.875rem;
+    .btn-new-chat {
+      margin-top: auto; min-height: 44px; border-radius: 11px; border: none;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      color: #FFFFFF; font-weight: 600; font-size: 0.9rem;
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      cursor: pointer;
-      transition: transform 220ms var(--ease-spring), border-color 200ms ease, color 200ms ease, background 200ms ease;
+      cursor: pointer; box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+      transition: transform 180ms var(--ease-spring), opacity 180ms ease;
     }
-    .btn-clear:hover {
-      transform: translateY(-2px);
-      border-color: var(--color-destructive); color: var(--color-destructive); background: rgba(239, 68, 68, 0.08);
+    .btn-new-chat:hover { transform: translateY(-2px); opacity: 0.95; }
+
+    /* Main Workspace */
+    .main-wrap {
+      flex: 1; display: flex; flex-direction: column; height: 100vh; position: relative; min-width: 0;
     }
 
-    /* Main Stage */
-    .stage { flex: 1; display: flex; flex-direction: column; height: 100vh; min-width: 0; }
+    /* Flowing Blue/Green Aurora Wave Canvas Behind Hero */
+    #ribbonCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 0; opacity: 0.85;
+    }
 
     .topbar {
-      height: 60px; padding: 0 24px;
+      height: 58px; padding: 0 24px; z-index: 10;
       display: flex; align-items: center; justify-content: space-between;
       border-bottom: 1px solid var(--border);
+      background: rgba(5, 7, 11, 0.45);
       backdrop-filter: blur(12px);
-      transition: border-color 420ms ease;
+    }
+    html[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.72); }
+
+    .topbar-left { display: flex; align-items: center; gap: 10px; }
+    .btn-expand {
+      min-width: 38px; min-height: 38px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      display: grid; place-items: center; cursor: pointer;
     }
 
-    .topbar-left { display: flex; align-items: center; gap: 12px; }
-
-    .mobile-menu-btn {
-      display: none; min-width: 44px; min-height: 44px;
-      border-radius: 10px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--text); cursor: pointer;
-    }
-
-    .model-badge {
+    .model-pill {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 12px; border-radius: 10px;
       background: var(--surface); border: 1px solid var(--border);
       font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600;
-      transition: background 420ms ease, border-color 420ms ease;
     }
 
-    .telemetry { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); transition: color 250ms ease; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .telemetry-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted);
+    }
+    .avatar-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: none;
+      background: linear-gradient(135deg, var(--blue), var(--green));
+      color: #FFFFFF; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    }
 
-    /* Centered Chat Canvas */
-    .chat-scroll {
-      flex: 1; overflow-y: auto; padding: 24px 20px 140px;
+    /* Scroll Area */
+    .stage-scroll {
+      flex: 1; overflow-y: auto; z-index: 5;
+      padding: 18px 24px 120px;
       display: flex; flex-direction: column; align-items: center;
       scroll-behavior: smooth;
     }
+    .stage-inner {
+      width: 100%; max-width: 860px;
+      display: flex; flex-direction: column; gap: 18px;
+    }
 
-    .chat-inner { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 18px; }
-
-    /* Hero Orb */
-    .hero-orb-wrap {
+    /* Hero Stage */
+    .hero-block {
       display: flex; flex-direction: column; align-items: center; text-align: center;
-      padding: 24px 16px 12px; gap: 14px;
-      transition: padding 420ms var(--ease-out), gap 420ms var(--ease-out);
+      gap: 14px; padding-top: 8px;
+      transition: all 350ms var(--ease-out);
     }
-
-    .hero-orb-wrap.compact {
-      padding: 8px 0 6px;
-      flex-direction: row;
-      justify-content: center;
-      gap: 14px;
+    .hero-block.compact {
+      flex-direction: row; justify-content: center; padding: 4px 0;
     }
+    .hero-block.compact .hero-only { display: none; }
 
     #orbCanvas {
-      width: 172px; height: 172px;
-      animation: floatSlow 5s ease-in-out infinite;
-      transition: width 420ms var(--ease-spring), height 420ms var(--ease-spring), transform 420ms var(--ease-spring);
+      width: 156px; height: 156px;
+      transition: width 350ms var(--ease-spring), height 350ms var(--ease-spring);
+    }
+    .hero-block.compact #orbCanvas { width: 52px; height: 52px; }
+
+    .state-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 14px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 0.78rem; color: var(--text);
     }
 
-    .hero-orb-wrap.compact #orbCanvas {
-      width: 58px; height: 58px;
-      animation: none;
+    .hero-h1 {
+      font-size: 2.05rem; font-weight: 700; letter-spacing: -0.03em;
     }
-
-    .hero-title {
-      font-size: 1.85rem; font-weight: 700; letter-spacing: -0.03em;
-      background: linear-gradient(110deg, var(--text), var(--secondary), var(--accent), var(--text));
-      background-size: 250% 250%;
-      animation: shimmerText 8s ease infinite, staggerUp 520ms var(--ease-out) forwards;
+    .hero-h1 span {
+      background: linear-gradient(90deg, var(--blue-bright), var(--green-bright));
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
 
-    .hero-orb-wrap.compact .hero-title,
-    .hero-orb-wrap.compact .hero-sub,
-    .hero-orb-wrap.compact .chip-grid {
-      display: none;
+    .hero-p {
+      max-width: 520px; color: var(--muted); font-size: 0.94rem;
     }
 
-    .orb-state-label {
-      font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted);
-      transition: color 250ms ease, transform 250ms var(--ease-out);
+    /* 4 Feature Cards Grid (matching screenshot) */
+    .feature-grid {
+      width: 100%;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      margin-top: 6px;
     }
-
-    .hero-sub {
-      color: var(--muted); max-width: 480px; font-size: 0.95rem;
-      opacity: 0; animation: staggerUp 520ms var(--ease-out) 120ms forwards;
+    .feat-card {
+      padding: 14px; border-radius: 14px; text-align: left;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; gap: 8px;
+      opacity: 0; animation: staggerUp 440ms var(--ease-out) forwards;
+      transition: transform 200ms var(--ease-spring), border-color 200ms ease, background 200ms ease;
     }
+    .feat-card:nth-child(1) { animation-delay: 60ms; border-color: rgba(59, 130, 246, 0.45); background: rgba(37, 99, 235, 0.12); }
+    .feat-card:nth-child(2) { animation-delay: 120ms; }
+    .feat-card:nth-child(3) { animation-delay: 180ms; }
+    .feat-card:nth-child(4) { animation-delay: 240ms; }
+    .feat-card:hover { transform: translateY(-3px); border-color: var(--blue-bright); }
+    .feat-ico {
+      width: 30px; height: 30px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: rgba(37, 99, 235, 0.16); color: var(--blue-bright);
+    }
+    .feat-card:nth-child(2) .feat-ico { background: rgba(14, 165, 233, 0.16); color: var(--cyan); }
+    .feat-card:nth-child(3) .feat-ico { background: rgba(16, 185, 129, 0.16); color: var(--green-bright); }
+    .feat-card:nth-child(4) .feat-ico { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .feat-title { font-weight: 600; font-size: 0.9rem; }
+    .feat-desc { font-size: 0.78rem; color: var(--muted); }
 
-    .chip-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+    /* Try asking something row */
+    .prompts-wrap { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+    .prompts-head { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: var(--text); }
+    .prompts-head-left { display: flex; align-items: center; gap: 6px; color: var(--blue-bright); }
+    .btn-refresh {
+      background: transparent; border: none; color: var(--muted); font-size: 0.8rem;
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    }
+    .btn-refresh:hover { color: var(--text); }
 
-    .chip {
-      min-height: 44px; padding: 10px 16px; border-radius: 999px;
+    .prompt-pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .prompt-pill {
+      min-height: 44px; padding: 10px 14px; border-radius: 12px;
       border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      font-size: 0.88rem; font-weight: 500; cursor: pointer;
-      opacity: 0; animation: staggerUp 460ms var(--ease-spring) forwards;
-      transition: transform 220ms var(--ease-spring), border-color 220ms ease, background 280ms ease, box-shadow 220ms ease;
+      font-size: 0.84rem; font-weight: 500; text-align: left;
+      display: flex; align-items: center; gap: 8px; cursor: pointer;
+      transition: transform 180ms var(--ease-spring), border-color 180ms ease;
     }
-    .chip:nth-child(1) { animation-delay: 200ms; }
-    .chip:nth-child(2) { animation-delay: 270ms; }
-    .chip:nth-child(3) { animation-delay: 340ms; }
-    .chip:hover {
-      border-color: var(--primary); background: var(--surface-2);
-      transform: translateY(-3px) scale(1.02);
-      box-shadow: 0 8px 20px rgba(124, 58, 237, 0.22);
-    }
-    .chip:active { transform: scale(0.97); }
+    .prompt-pill:hover { transform: translateY(-2px); border-color: var(--secondary); }
 
-    /* Message Bubbles */
-    .msg { display: flex; gap: 12px; animation: msgSpring 340ms var(--ease-spring); }
-
-    @keyframes msgSpring {
-      from { opacity: 0; transform: translateY(14px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
+    /* Messages */
+    .msg { display: flex; animation: staggerUp 280ms var(--ease-out); }
     .msg.user { justify-content: flex-end; }
-
     .bubble {
-      max-width: 82%; padding: 14px 18px; border-radius: 18px; font-size: 0.96rem;
-      display: flex; flex-direction: column; gap: 10px;
-      transition: background 420ms ease, border-color 420ms ease;
+      max-width: 80%; padding: 14px 18px; border-radius: 16px;
+      display: flex; flex-direction: column; gap: 8px; font-size: 0.95rem;
     }
+    .msg.user .bubble { background: var(--user-bg); color: var(--user-text); border-bottom-right-radius: 4px; }
+    .msg.ai .bubble { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+    .msg-head { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.75; display: flex; justify-content: space-between; gap: 14px; }
 
-    .msg.user .bubble { background: var(--user-bg); color: var(--user-text); border-bottom-right-radius: 6px; box-shadow: 0 6px 18px rgba(91, 33, 182, 0.28); }
-    .msg.ai .bubble { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-bottom-left-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16); }
+    .typing-dots { display: inline-flex; gap: 6px; padding: 4px 0; }
+    .typing-dots span { width: 8px; height: 8px; border-radius: 50%; background: var(--blue-bright); animation: bounce 1.1s infinite ease-in-out; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.16s; background: var(--cyan); }
+    .typing-dots span:nth-child(3) { animation-delay: 0.32s; background: var(--green-bright); }
 
-    .msg-head { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.75; display: flex; justify-content: space-between; gap: 16px; }
+    audio { width: 100%; min-width: 240px; height: 36px; border-radius: 8px; }
 
-    .typing-dots { display: inline-flex; gap: 6px; padding: 6px 2px; }
-    .typing-dots span {
-      width: 8px; height: 8px; border-radius: 50%; background: var(--secondary);
-      animation: bounce 1.1s infinite ease-in-out;
-    }
-    .typing-dots span:nth-child(2) { animation-delay: 0.16s; background: var(--primary); }
-    .typing-dots span:nth-child(3) { animation-delay: 0.32s; background: var(--accent); }
-
-    @keyframes bounce {
-      0%, 80%, 100% { transform: scale(0.6); opacity: 0.35; }
-      40% { transform: scale(1.15); opacity: 1; }
-    }
-
-    audio { width: 100%; min-width: 250px; height: 36px; border-radius: 10px; }
-
-    /* Floating Pill Composer */
+    /* Bottom Floating Composer */
     .composer-dock {
-      position: fixed; bottom: 20px; left: 276px; right: 0;
-      display: flex; justify-content: center; padding: 0 20px; pointer-events: none;
+      position: absolute; bottom: 18px; left: 0; right: 0; z-index: 15;
+      display: flex; justify-content: center; padding: 0 24px; pointer-events: none;
     }
-
     .composer-pill {
-      pointer-events: auto; width: 100%; max-width: 760px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 26px;
-      padding: 8px 10px 8px 16px;
-      display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
-      transition: border-color 260ms ease, box-shadow 280ms var(--ease-out), transform 240ms var(--ease-spring), background 420ms ease;
+      pointer-events: auto; width: 100%; max-width: 860px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 8px 10px;
+      display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      transition: border-color 200ms ease, box-shadow 200ms ease;
     }
-    .composer-pill:focus-within {
-      border-color: var(--primary);
-      transform: translateY(-2px);
-      box-shadow: 0 16px 42px rgba(124, 58, 237, 0.28);
-    }
-
+    .composer-pill:focus-within { border-color: var(--blue-bright); box-shadow: 0 14px 36px rgba(37, 99, 235, 0.25); }
     .composer-pill label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-
     .composer-pill input {
       flex: 1; min-height: 44px; border: none; background: transparent;
-      color: var(--text); font-family: var(--font-sans); font-size: 0.98rem; outline: none;
+      color: var(--text); font-family: var(--font-sans); font-size: 0.96rem; outline: none;
     }
 
-    .btn-circle {
-      min-width: 44px; min-height: 44px; border-radius: 999px;
-      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    .btn-mic {
+      min-width: 44px; min-height: 44px; border-radius: 50%; border: none;
+      background: var(--primary); color: #FFFFFF;
       display: grid; place-items: center; cursor: pointer;
-      transition: transform 220ms var(--ease-spring), background 200ms ease, border-color 200ms ease;
+      transition: transform 180ms var(--ease-spring), background 180ms ease;
     }
-    .btn-circle:hover { transform: scale(1.08); border-color: var(--primary); }
-    .btn-circle:active { transform: scale(0.94); }
-    .btn-circle.recording {
-      background: rgba(239, 68, 68, 0.18); border-color: var(--color-destructive);
-      color: var(--color-destructive); animation: micRing 1.4s infinite;
-    }
+    .btn-mic:hover { transform: scale(1.06); }
+    .btn-mic.recording { background: var(--red); animation: micPulse 1.3s infinite; }
 
     .btn-send {
-      min-width: 44px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: none;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      background-size: 200% 200%;
+      min-height: 44px; padding: 0 20px; border-radius: 12px; border: none;
+      background: linear-gradient(135deg, var(--blue), var(--secondary));
       color: #FFFFFF; font-weight: 600; font-size: 0.92rem;
       display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-      transition: transform 220ms var(--ease-spring), opacity 180ms ease, box-shadow 220ms ease;
+      transition: transform 180ms var(--ease-spring), opacity 180ms ease;
     }
-    .btn-send:hover { transform: scale(1.04); box-shadow: 0 6px 20px rgba(236, 72, 153, 0.35); }
-    .btn-send:active { transform: scale(0.96); }
+    .btn-send:hover { transform: scale(1.03); }
     .btn-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
 
-    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    :focus-visible { outline: 2px solid var(--blue-bright); outline-offset: 2px; }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
 
-    @media (max-width: 860px) {
-      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 30; transform: translateX(-100%); }
-      .sidebar.open { transform: translateX(0); }
-      .mobile-menu-btn { display: grid; place-items: center; }
-      .composer-dock { left: 0; }
+    @media (max-width: 900px) {
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+      .prompt-pills { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; }
+      .sidebar.collapsed { width: 0; }
+      .feature-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="theme-sweep" id="themeSweep" aria-hidden="true"></div>
-
   <aside class="sidebar" id="sidebar" aria-label="SVA Studio Sidebar">
-    <div class="brand">
+    <div class="brand-bar">
       <div class="brand-left">
-        <div class="brand-dot" aria-hidden="true">
+        <div class="brand-icon" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
         </div>
-        <span>SVA Studio</span>
+        <div>
+          <span class="brand-name">SVA Studio</span>
+          <span class="brand-sub">Local Voice AI Platform</span>
+        </div>
+      </div>
+      <button class="btn-collapse" type="button" aria-label="Collapse sidebar" onclick="toggleSidebar()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
+      </button>
+    </div>
+
+    <div class="offline-banner">
+      <div class="offline-left"><span class="live-dot"></span> 100% Offline Local</div>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+    </div>
+
+    <nav class="nav-list" aria-label="Primary navigation">
+      <button class="nav-item active" type="button" onclick="selectNav(this, 'home')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Home
+      </button>
+      <button class="nav-item" type="button" onclick="selectNav(this, 'chat')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Conversations
+      </button>
+      <button class="nav-item" type="button" onclick="selectNav(this, 'models')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        Models
+      </button>
+    </nav>
+
+    <div class="sec-label">Theme</div>
+    <div class="theme-grid" role="group" aria-label="Theme switcher">
+      <button class="theme-card active" type="button" data-theme-btn="obsidian" onclick="setTheme('obsidian')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+        Obsidian
+      </button>
+      <button class="theme-card" type="button" data-theme-btn="cobalt" onclick="setTheme('cobalt')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        Cobalt
+      </button>
+      <button class="theme-card" type="button" data-theme-btn="light" onclick="setTheme('light')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+        Light
+      </button>
+    </div>
+
+    <div class="sec-label">Neural Stack</div>
+    <div class="stack-list">
+      <div class="stack-card">
+        <div class="stack-left">
+          <div class="stack-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h2"/><path d="M6 8v8"/><path d="M10 5v14"/><path d="M14 8v8"/><path d="M18 10v4"/><path d="M22 12h-2"/></svg></div>
+          <div><div class="stack-title">SVA-ASR</div><div class="stack-sub">CTC Audio Encoder</div></div>
+        </div>
+        <span class="pill-ok">Ready</span>
+      </div>
+      <div class="stack-card">
+        <div class="stack-left">
+          <div class="stack-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg></div>
+          <div><div class="stack-title">SVA-Brain</div><div class="stack-sub" id="brainMeta">21.1M Transformer</div></div>
+        </div>
+        <span class="pill-ok">Loaded</span>
+      </div>
+      <div class="stack-card">
+        <div class="stack-left">
+          <div class="stack-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></div>
+          <div><div class="stack-title">SVA-TTS</div><div class="stack-sub" id="ttsMeta">AttentionTTSModel</div></div>
+        </div>
+        <span class="pill-ok">Loaded</span>
+      </div>
+      <div class="stack-card">
+        <div class="stack-left">
+          <div class="stack-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+          <div><div class="stack-title">SVA-Memory</div><div class="stack-sub">Local Context</div></div>
+        </div>
+        <span class="pill-ok">Active</span>
       </div>
     </div>
 
-    <div class="offline-chip"><span class="live-dot"></span> 100% Offline Local</div>
-
-    <div class="sec-title">Theme Transformer</div>
-    <div class="theme-pills" role="group" aria-label="Color theme switcher">
-      <button class="theme-pill active" type="button" data-theme-btn="nebula" onclick="setTheme('nebula')">Nebula</button>
-      <button class="theme-pill" type="button" data-theme-btn="midnight" onclick="setTheme('midnight')">Midnight</button>
-      <button class="theme-pill" type="button" data-theme-btn="light" onclick="setTheme('light')">Light</button>
-    </div>
-
-    <div class="sec-title">Neural Stack</div>
-    <div class="mod-list">
-      <div class="mod-row"><div><span>SVA-ASR</span><small>CTC Audio Encoder</small></div><span class="mod-ok">Ready</span></div>
-      <div class="mod-row"><div><span>SVA-Brain</span><small id="brainMeta">21.1M Transformer</small></div><span class="mod-ok">Loaded</span></div>
-      <div class="mod-row"><div><span>SVA-TTS</span><small id="ttsMeta">AttentionTTSModel</small></div><span class="mod-ok">Loaded</span></div>
-      <div class="mod-row"><div><span>SVA-Memory</span><small>Local Context</small></div><span class="mod-ok">Active</span></div>
-    </div>
-
-    <button class="btn-clear" type="button" onclick="clearChat()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+    <button class="btn-new-chat" type="button" onclick="clearChat()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       New Conversation
     </button>
   </aside>
 
-  <main class="stage">
+  <main class="main-wrap">
+    <canvas id="ribbonCanvas" aria-hidden="true"></canvas>
+
     <header class="topbar">
       <div class="topbar-left">
-        <button class="mobile-menu-btn" type="button" aria-label="Toggle sidebar" onclick="document.getElementById('sidebar').classList.toggle('open')">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        <button class="btn-expand" type="button" aria-label="Toggle sidebar" onclick="toggleSidebar()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
         </button>
-        <div class="model-badge">SVA v1.0 · English</div>
+        <div class="model-pill">SVA v1.0 · English</div>
       </div>
-      <div class="telemetry" id="telemetryPill">Offline · 22.05 kHz</div>
+      <div class="topbar-right">
+        <div class="telemetry-pill" id="telemetryPill"><span class="live-dot"></span> Offline · 22.05 kHz</div>
+        <button class="avatar-btn" type="button" aria-label="SVA Profile">S</button>
+      </div>
     </header>
 
-    <section class="chat-scroll" id="chatScroll" aria-label="Conversation">
-      <div class="chat-inner" id="chatInner">
-        <div class="hero-orb-wrap" id="heroOrb">
-          <canvas id="orbCanvas" width="344" height="344" aria-hidden="true"></canvas>
-          <div class="orb-state-label" id="orbState">Ready · Local Transformer + Voice</div>
-          <h1 class="hero-title">What would you like to explore?</h1>
-          <p class="hero-sub">Speak or type in English. Powered locally by your own SVA-ASR, SVA-Brain Transformer, and SVA-TTS.</p>
-          <div class="chip-grid">
-            <button class="chip" type="button" onclick="quickPrompt('Once upon a time')">Once upon a time</button>
-            <button class="chip" type="button" onclick="quickPrompt('She was happy today.')">She was happy today.</button>
-            <button class="chip" type="button" onclick="quickPrompt('A little bird flew home.')">A little bird flew home.</button>
+    <section class="stage-scroll" id="chatScroll" aria-label="Conversation">
+      <div class="stage-inner" id="chatInner">
+        <div class="hero-block" id="heroBlock">
+          <canvas id="orbCanvas" width="312" height="312" aria-hidden="true"></canvas>
+          <div class="state-badge" id="orbState">Ready · Local Transformer + Voice</div>
+          <h1 class="hero-h1 hero-only">What would you like to <span>explore?</span></h1>
+          <p class="hero-p hero-only">Speak or type in English. Powered locally by your own SVA-ASR, SVA-Brain Transformer, and SVA-TTS.</p>
+
+          <div class="feature-grid hero-only">
+            <button class="feat-card" type="button" onclick="toggleMic()">
+              <div class="feat-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg></div>
+              <div class="feat-title">Voice Chat</div>
+              <div class="feat-desc">Talk naturally with SVA</div>
+            </button>
+            <button class="feat-card" type="button" onclick="quickPrompt('Once upon a time')">
+              <div class="feat-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/></svg></div>
+              <div class="feat-title">Local Inference</div>
+              <div class="feat-desc">Run models fully offline</div>
+            </button>
+            <button class="feat-card" type="button" onclick="quickPrompt('She was happy today.')">
+              <div class="feat-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/></svg></div>
+              <div class="feat-title">Context &amp; Memory</div>
+              <div class="feat-desc">Keep the context locally</div>
+            </button>
+            <button class="feat-card" type="button" onclick="quickPrompt('A little bird flew home.')">
+              <div class="feat-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+              <div class="feat-title">Fast &amp; Private</div>
+              <div class="feat-desc">No internet required</div>
+            </button>
+          </div>
+
+          <div class="prompts-wrap hero-only">
+            <div class="prompts-head">
+              <span class="prompts-head-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 9 16 14 18 21 12 17 6 21 8 14 2 9 9 9 12 2"/></svg>
+                Try asking something
+              </span>
+              <button class="btn-refresh" type="button" onclick="cyclePrompts()">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                Refresh
+              </button>
+            </div>
+            <div class="prompt-pills" id="promptPills">
+              <button class="prompt-pill" type="button" onclick="quickPrompt('Once upon a time')">Once upon a time...</button>
+              <button class="prompt-pill" type="button" onclick="quickPrompt('She was happy today.')">She was happy today.</button>
+              <button class="prompt-pill" type="button" onclick="quickPrompt('A little bird flew home.')">A little bird flew home.</button>
+            </div>
           </div>
         </div>
       </div>
@@ -493,57 +602,71 @@
     <div class="composer-dock">
       <form class="composer-pill" onsubmit="sendMessage(event)">
         <label for="promptInput">Message SVA</label>
-        <button class="btn-circle" id="micBtn" type="button" aria-label="Record voice message" onclick="toggleMic()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        <button class="btn-mic" id="micBtn" type="button" aria-label="Record voice message" onclick="toggleMic()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
         </button>
         <input id="promptInput" type="text" placeholder="Message SVA..." autocomplete="off" />
         <button class="btn-send" id="sendBtn" type="submit">
           <span>Send</span>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="22" x2="11" y1="2" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
         </button>
       </form>
     </div>
   </main>
 
   <script>
+    const sidebar = document.getElementById("sidebar");
     const chatScroll = document.getElementById("chatScroll");
     const chatInner = document.getElementById("chatInner");
-    const heroOrb = document.getElementById("heroOrb");
+    const heroBlock = document.getElementById("heroBlock");
     const orbState = document.getElementById("orbState");
     const telemetryPill = document.getElementById("telemetryPill");
-    const themeSweep = document.getElementById("themeSweep");
     const input = document.getElementById("promptInput");
     const sendBtn = document.getElementById("sendBtn");
     const micBtn = document.getElementById("micBtn");
     const orbCanvas = document.getElementById("orbCanvas");
     const octx = orbCanvas.getContext("2d");
+    const ribbonCanvas = document.getElementById("ribbonCanvas");
+    const rctx = ribbonCanvas.getContext("2d");
 
-    let mode = "idle"; // idle | listening | thinking | speaking
+    let mode = "idle";
     let tPhase = 0;
-    let analyser = null;
-    let freqData = null;
+    let smoothEnergy = 0;
+    let smoothSpeed = 0.022;
+    let analyser = null, freqData = null;
 
-    const particles = Array.from({length: 22}, (_, i) => ({
-      angle: (i / 22) * Math.PI * 2,
-      radius: 75 + (i % 4) * 16,
-      speed: 0.008 + (i % 3) * 0.004,
-      size: 1.6 + (i % 3) * 0.9
-    }));
+    const promptSets = [
+      ["Once upon a time", "She was happy today.", "A little bird flew home."],
+      ["The sun was bright.", "Timmy found a small dog.", "Good morning SVA!"]
+    ];
+    let promptIdx = 0;
+
+    function cyclePrompts() {
+      promptIdx = (promptIdx + 1) % promptSets.length;
+      const pills = document.getElementById("promptPills");
+      pills.innerHTML = promptSets[promptIdx]
+        .map(p => `<button class="prompt-pill" type="button" onclick="quickPrompt('${p}')">${p}</button>`)
+        .join("");
+    }
+
+    function toggleSidebar() { sidebar.classList.toggle("collapsed"); }
+
+    function selectNav(btn, section) {
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      if (section === "home") clearChat();
+    }
+
+    function setTheme(name) {
+      document.documentElement.dataset.theme = name;
+      document.querySelectorAll("[data-theme-btn]").forEach(b => {
+        b.classList.toggle("active", b.dataset.themeBtn === name);
+      });
+    }
 
     function setOrbMode(nextMode, label) {
       mode = nextMode;
       if (label) orbState.textContent = label;
-    }
-
-    function setTheme(name) {
-      themeSweep.classList.add("active");
-      setTimeout(() => {
-        document.documentElement.dataset.theme = name;
-        document.querySelectorAll("[data-theme-btn]").forEach(b => {
-          b.classList.toggle("active", b.dataset.themeBtn === name);
-        });
-      }, 120);
-      setTimeout(() => themeSweep.classList.remove("active"), 420);
     }
 
     function attachAudioAnalyser(audioEl) {
@@ -560,35 +683,55 @@
       } catch (_) {}
     }
 
-    // Volumetric 3D Plasma & Siri/Gemini Light-Ribbon Orb (HiDPI + Smooth Lerp)
-    let smoothEnergy = 0;
-    let smoothSpeed = 0.025;
-    let pointerX = 0, pointerY = 0;
+    // Flowing Background Blue + Green Ribbon Waves
+    function renderRibbons() {
+      const rect = ribbonCanvas.getBoundingClientRect();
+      if (ribbonCanvas.width !== Math.round(rect.width) || ribbonCanvas.height !== Math.round(rect.height)) {
+        ribbonCanvas.width = Math.max(300, Math.round(rect.width));
+        ribbonCanvas.height = Math.max(300, Math.round(rect.height));
+      }
+      const w = ribbonCanvas.width, h = ribbonCanvas.height;
+      rctx.clearRect(0, 0, w, h);
 
-    orbCanvas.addEventListener("mousemove", (e) => {
-      const r = orbCanvas.getBoundingClientRect();
-      pointerX = ((e.clientX - r.left) / r.width - 0.5) * 2;
-      pointerY = ((e.clientY - r.top) / r.height - 0.5) * 2;
-    });
-    orbCanvas.addEventListener("mouseleave", () => { pointerX = 0; pointerY = 0; });
+      const waveY = heroBlock.classList.contains("compact") ? h * 0.16 : h * 0.25;
+      const waves = [
+        { color: "rgba(37, 99, 235, 0.22)", amp: 46, freq: 0.0045, spd: 0.7 },
+        { color: "rgba(14, 165, 233, 0.18)", amp: 34, freq: 0.006, spd: -0.9 },
+        { color: "rgba(16, 185, 129, 0.16)", amp: 28, freq: 0.005, spd: 1.1 }
+      ];
 
-    function renderOrb() {
+      waves.forEach((wv, idx) => {
+        rctx.beginPath();
+        for (let x = 0; x <= w; x += 12) {
+          const y = waveY + Math.sin(x * wv.freq + tPhase * wv.spd + idx * 1.5) * wv.amp
+                    + Math.cos(x * 0.0025 - tPhase * 0.5) * 18;
+          if (x === 0) rctx.moveTo(x, y); else rctx.lineTo(x, y);
+        }
+        rctx.strokeStyle = wv.color;
+        rctx.lineWidth = 28;
+        rctx.filter = "blur(14px)";
+        rctx.stroke();
+        rctx.filter = "none";
+      });
+    }
+
+    // Volumetric Blue/Green/White 3D Orb
+    const motes = Array.from({length: 18}, (_, i) => ({
+      angle: (i / 18) * Math.PI * 2,
+      speed: 0.008 + (i % 3) * 0.004,
+      size: 1.5 + (i % 3) * 0.8
+    }));
+
+    function renderLoop() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = orbCanvas.getBoundingClientRect();
-      const targetW = Math.max(120, Math.round(rect.width * dpr));
-      const targetH = Math.max(120, Math.round(rect.height * dpr));
-      if (orbCanvas.width !== targetW || orbCanvas.height !== targetH) {
-        orbCanvas.width = targetW;
-        orbCanvas.height = targetH;
+      const tw = Math.max(100, Math.round(rect.width * dpr));
+      const th = Math.max(100, Math.round(rect.height * dpr));
+      if (orbCanvas.width !== tw || orbCanvas.height !== th) {
+        orbCanvas.width = tw; orbCanvas.height = th;
       }
 
-      const w = orbCanvas.width, h = orbCanvas.height;
-      const cx = w / 2 + pointerX * (w * 0.025);
-      const cy = h / 2 + pointerY * (h * 0.025);
-      const sphereR = Math.min(w, h) * 0.28;
-      octx.clearRect(0, 0, w, h);
-
-      let targetEnergy = mode === "idle" ? 0.08 : mode === "thinking" ? 0.45 : mode === "listening" ? 0.65 : 0.4;
+      let targetEnergy = mode === "idle" ? 0.08 : mode === "thinking" ? 0.48 : mode === "listening" ? 0.65 : 0.4;
       if (mode === "speaking" && analyser && freqData) {
         analyser.getByteFrequencyData(freqData);
         let sum = 0;
@@ -596,158 +739,132 @@
         targetEnergy = 0.25 + (sum / (freqData.length * 255)) * 1.1;
       }
       smoothEnergy += (targetEnergy - smoothEnergy) * 0.12;
-
-      const targetSpd = mode === "thinking" ? 0.055 : mode === "speaking" ? 0.065 + smoothEnergy * 0.05 : mode === "listening" ? 0.06 : 0.018;
+      const targetSpd = mode === "thinking" ? 0.06 : mode === "speaking" ? 0.065 + smoothEnergy * 0.05 : mode === "listening" ? 0.06 : 0.02;
       smoothSpeed += (targetSpd - smoothSpeed) * 0.08;
       tPhase += smoothSpeed;
 
-      const palette = mode === "listening"
-        ? ["#FB7185", "#EC4899", "#F59E0B", "#F43F5E"]
-        : mode === "thinking"
-        ? ["#38BDF8", "#818CF8", "#A855F7", "#EC4899"]
-        : mode === "speaking"
-        ? ["#34D399", "#38BDF8", "#818CF8", "#EC4899"]
-        : ["#7C3AED", "#6366F1", "#38BDF8", "#EC4899"];
+      renderRibbons();
 
-      // 1. Soft Ambient Outer Aura
-      const auraR = sphereR * (1.85 + smoothEnergy * 0.35);
+      const w = orbCanvas.width, h = orbCanvas.height;
+      const cx = w / 2, cy = h / 2;
+      const sphereR = Math.min(w, h) * 0.30;
+      octx.clearRect(0, 0, w, h);
+
+      const palette = mode === "listening"
+        ? ["#EF4444", "#F59E0B", "#3B82F6", "#FFFFFF"]
+        : ["#2563EB", "#0EA5E9", "#10B981", "#FFFFFF"];
+
+      // Outer Blue/Green Halo
+      const auraR = sphereR * (1.75 + smoothEnergy * 0.3);
       const aura = octx.createRadialGradient(cx, cy, sphereR * 0.3, cx, cy, auraR);
-      aura.addColorStop(0, mode === "speaking" ? "rgba(52,211,153,0.34)" : mode === "thinking" ? "rgba(56,189,248,0.36)" : "rgba(124,58,237,0.34)");
-      aura.addColorStop(0.55, "rgba(236,72,153,0.12)");
-      aura.addColorStop(1, "rgba(0,0,0,0)");
+      aura.addColorStop(0, "rgba(37, 99, 235, 0.36)");
+      aura.addColorStop(0.55, "rgba(16, 185, 129, 0.16)");
+      aura.addColorStop(1, "rgba(0, 0, 0, 0)");
       octx.fillStyle = aura;
       octx.beginPath();
       octx.arc(cx, cy, auraR, 0, Math.PI * 2);
       octx.fill();
 
-      // 2. Clipped Volumetric 3D Plasma Core
+      // Clipped 3D Glass & Plasma Sphere
       octx.save();
       octx.beginPath();
-      octx.arc(cx, cy, sphereR * (1 + smoothEnergy * 0.08), 0, Math.PI * 2);
+      octx.arc(cx, cy, sphereR * (1 + smoothEnergy * 0.07), 0, Math.PI * 2);
       octx.clip();
 
-      // Dark glass sphere base
-      const baseGrad = octx.createRadialGradient(cx - sphereR * 0.3, cy - sphereR * 0.3, sphereR * 0.1, cx, cy, sphereR * 1.1);
-      baseGrad.addColorStop(0, "rgba(49, 46, 129, 0.92)");
-      baseGrad.addColorStop(0.65, "rgba(17, 24, 39, 0.96)");
-      baseGrad.addColorStop(1, "rgba(9, 13, 22, 1)");
-      octx.fillStyle = baseGrad;
+      const base = octx.createRadialGradient(cx - sphereR * 0.3, cy - sphereR * 0.3, sphereR * 0.1, cx, cy, sphereR);
+      base.addColorStop(0, "rgba(30, 58, 138, 0.92)");
+      base.addColorStop(0.7, "rgba(9, 13, 22, 0.96)");
+      base.addColorStop(1, "rgba(5, 7, 11, 1)");
+      octx.fillStyle = base;
       octx.fillRect(cx - sphereR * 1.2, cy - sphereR * 1.2, sphereR * 2.4, sphereR * 2.4);
 
-      // Additive swirling plasma blobs inside sphere
       octx.globalCompositeOperation = "lighter";
-      for (let b = 0; b < 5; b++) {
-        const ang = tPhase * (0.9 + b * 0.25) + b * 1.3;
-        const dist = sphereR * (0.28 + 0.14 * Math.sin(tPhase + b));
-        const bx = cx + Math.cos(ang) * dist;
-        const by = cy + Math.sin(ang * 1.15) * dist;
-        const br = sphereR * (0.68 + smoothEnergy * 0.2);
+      for (let b = 0; b < 4; b++) {
+        const ang = tPhase * (0.9 + b * 0.25) + b * 1.6;
+        const bx = cx + Math.cos(ang) * sphereR * 0.32;
+        const by = cy + Math.sin(ang * 1.2) * sphereR * 0.32;
+        const br = sphereR * (0.68 + smoothEnergy * 0.18);
         const blob = octx.createRadialGradient(bx, by, 0, bx, by, br);
-        blob.addColorStop(0, palette[b % palette.length]);
-        blob.addColorStop(0.5, palette[(b + 1) % palette.length] + "55");
+        blob.addColorStop(0, palette[b % 3]);
         blob.addColorStop(1, "rgba(0,0,0,0)");
-        octx.globalAlpha = 0.68;
+        octx.globalAlpha = 0.65;
         octx.fillStyle = blob;
         octx.beginPath();
         octx.arc(bx, by, br, 0, Math.PI * 2);
         octx.fill();
       }
 
-      // 3. Silky Siri/Gemini Internal Light Ribbons
+      // Crisp White + Blue/Green Internal Ribbons
       for (let l = 0; l < 3; l++) {
         octx.beginPath();
-        const steps = 48;
-        for (let i = 0; i <= steps; i++) {
-          const u = (i / steps) * 2 - 1; // -1..1
+        for (let i = 0; i <= 48; i++) {
+          const u = (i / 48) * 2 - 1;
           const x = cx + u * sphereR * 1.05;
           const env = Math.cos(u * Math.PI * 0.5);
-          const wave = Math.sin(u * 4.5 + tPhase * (2.2 + l * 0.6) + l * 2.1) * sphereR * (0.18 + smoothEnergy * 0.24) * env;
-          const y = cy + wave + Math.cos(tPhase + l) * sphereR * 0.08;
+          const y = cy + Math.sin(u * 4.5 + tPhase * (2 + l * 0.5) + l * 2.1) * sphereR * (0.16 + smoothEnergy * 0.22) * env;
           if (i === 0) octx.moveTo(x, y); else octx.lineTo(x, y);
         }
-        octx.strokeStyle = palette[(l + 2) % palette.length];
-        octx.lineWidth = Math.max(1.5, sphereR * 0.045);
+        octx.strokeStyle = l === 2 ? "rgba(255,255,255,0.85)" : palette[l];
+        octx.lineWidth = Math.max(1.4, sphereR * 0.04);
         octx.globalAlpha = 0.72;
         octx.stroke();
       }
 
-      // 4. Glassy 3D Specular Highlight & Rim
+      // Specular Glass Highlight
       octx.globalCompositeOperation = "source-over";
-      const spec = octx.createRadialGradient(cx - sphereR * 0.38, cy - sphereR * 0.38, 1, cx - sphereR * 0.28, cy - sphereR * 0.28, sphereR * 0.75);
+      const spec = octx.createRadialGradient(cx - sphereR * 0.36, cy - sphereR * 0.36, 1, cx - sphereR * 0.25, cy - sphereR * 0.25, sphereR * 0.72);
       spec.addColorStop(0, "rgba(255, 255, 255, 0.42)");
-      spec.addColorStop(0.45, "rgba(255, 255, 255, 0.08)");
       spec.addColorStop(1, "rgba(255, 255, 255, 0)");
       octx.fillStyle = spec;
       octx.fillRect(cx - sphereR, cy - sphereR, sphereR * 2, sphereR * 2);
       octx.restore();
 
-      // Subtle glowing glass rim ring
+      // Glowing Rim
       octx.beginPath();
-      octx.arc(cx, cy, sphereR * (1 + smoothEnergy * 0.08), 0, Math.PI * 2);
+      octx.arc(cx, cy, sphereR * (1 + smoothEnergy * 0.07), 0, Math.PI * 2);
       const rim = octx.createLinearGradient(cx - sphereR, cy - sphereR, cx + sphereR, cy + sphereR);
-      rim.addColorStop(0, "rgba(255,255,255,0.45)");
-      rim.addColorStop(0.5, palette[0] + "88");
-      rim.addColorStop(1, palette[2] + "99");
+      rim.addColorStop(0, "rgba(255, 255, 255, 0.55)");
+      rim.addColorStop(0.5, "#3B82F6");
+      rim.addColorStop(1, "#10B981");
       octx.strokeStyle = rim;
       octx.lineWidth = Math.max(1.5, dpr * 1.4);
       octx.stroke();
 
-      // 5. Outer Halo Ring + Orbital Energy Motes
-      if (mode === "thinking" || mode === "speaking" || mode === "listening") {
-        const ringR = sphereR * (1.28 + smoothEnergy * 0.14);
-        octx.save();
-        octx.translate(cx, cy);
-        octx.rotate(tPhase * 0.6);
-        octx.setLineDash([sphereR * 0.35, sphereR * 0.22]);
+      // Orbiting Motes
+      motes.forEach((m, idx) => {
+        m.angle += m.speed * (mode === "thinking" ? 2.8 : mode === "speaking" ? 2.2 : 0.8);
+        const rad = sphereR * (1.16 + (idx % 3) * 0.14) + Math.sin(tPhase + idx) * (sphereR * 0.06);
+        octx.fillStyle = idx % 2 === 0 ? "#3B82F6" : "#10B981";
+        octx.globalAlpha = mode === "idle" ? 0.35 : 0.8;
         octx.beginPath();
-        octx.arc(0, 0, ringR, 0, Math.PI * 2);
-        octx.strokeStyle = palette[0];
-        octx.globalAlpha = 0.55;
-        octx.lineWidth = Math.max(1.5, dpr * 1.2);
-        octx.stroke();
-        octx.restore();
-      }
-
-      particles.forEach((p, idx) => {
-        const mult = mode === "thinking" ? 2.8 : mode === "speaking" ? 2.2 : 0.7;
-        p.angle += p.speed * mult;
-        const rad = sphereR * (1.18 + (idx % 3) * 0.16) + Math.sin(tPhase * 1.4 + idx) * (sphereR * 0.07);
-        const px = cx + Math.cos(p.angle) * rad;
-        const py = cy + Math.sin(p.angle) * rad;
-        octx.fillStyle = palette[idx % palette.length];
-        octx.globalAlpha = mode === "idle" ? 0.32 : 0.78;
-        octx.beginPath();
-        octx.arc(px, py, p.size * dpr * 0.65, 0, Math.PI * 2);
+        octx.arc(cx + Math.cos(m.angle) * rad, cy + Math.sin(m.angle) * rad, m.size * dpr * 0.65, 0, Math.PI * 2);
         octx.fill();
       });
       octx.globalAlpha = 1.0;
 
-      // 6. Audio-Reactive Radial Harmonic Bars when Speaking
+      // Radial Audio Bars when Speaking
       if (mode === "speaking" && freqData) {
-        const count = 40;
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < 36; i++) {
           const val = (freqData[i % freqData.length] || 24) / 255;
-          const a = (i / count) * Math.PI * 2 + tPhase * 0.35;
-          const r0 = sphereR * 1.15;
-          const r1 = r0 + (4 + val * 22) * dpr;
-          octx.strokeStyle = palette[i % palette.length];
-          octx.lineWidth = Math.max(1.5, dpr * 1.4);
+          const a = (i / 36) * Math.PI * 2 + tPhase * 0.3;
+          const r0 = sphereR * 1.14;
+          const r1 = r0 + (4 + val * 20) * dpr;
+          octx.strokeStyle = i % 2 === 0 ? "#3B82F6" : "#10B981";
+          octx.lineWidth = Math.max(1.5, dpr * 1.3);
           octx.lineCap = "round";
-          octx.globalAlpha = 0.8;
           octx.beginPath();
           octx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
           octx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
           octx.stroke();
         }
-        octx.globalAlpha = 1.0;
       }
 
-      requestAnimationFrame(renderOrb);
+      requestAnimationFrame(renderLoop);
     }
-    renderOrb();
+    renderLoop();
 
     function addUserBubble(text) {
-      heroOrb.classList.add("compact");
+      heroBlock.classList.add("compact");
       const wrap = document.createElement("div");
       wrap.className = "msg user";
       const bubble = document.createElement("div");
@@ -834,7 +951,7 @@
           setOrbMode("idle", "Ready");
         } else {
           const meta = `${data.duration_s || 0}s audio · ${data.latency_s || 0}s`;
-          telemetryPill.textContent = `Latency ${data.latency_s}s · ${data.duration_s}s WAV`;
+          telemetryPill.innerHTML = `<span class="live-dot"></span> Latency ${data.latency_s}s · ${data.duration_s}s WAV`;
           fillAIBubble(thinkingEl, data.assistant || "(no response)", data.audio_url, meta);
         }
       } catch (err) {
@@ -848,10 +965,10 @@
     async function clearChat() {
       await fetch("/api/clear", {method: "POST"});
       chatInner.innerHTML = "";
-      heroOrb.classList.remove("compact");
-      chatInner.appendChild(heroOrb);
+      heroBlock.classList.remove("compact");
+      chatInner.appendChild(heroBlock);
       setOrbMode("idle", "Ready · Local Transformer + Voice");
-      telemetryPill.textContent = "Offline · 22.05 kHz";
+      telemetryPill.innerHTML = `<span class="live-dot"></span> Offline · 22.05 kHz`;
     }
 
     // Mic PCM WAV Capture
