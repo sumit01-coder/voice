@@ -126,7 +126,7 @@ def load_sva_models(
     tts = SVATTSModel().to(device)
     if ckpt_dir is not None and (ckpt_dir / "tts.pt").exists():
         try:
-            load_tts_checkpoint(ckpt_dir / "tts.pt", tts, map_location=device)
+            load_tts_checkpoint(ckpt_dir / "tts.pt", tts)
             tts.vocoder_trained = True
         except RuntimeError as exc:
             print(f"Skipping incompatible tts.pt ({exc})")
