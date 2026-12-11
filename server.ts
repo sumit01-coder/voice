@@ -55,6 +55,7 @@ app.post('/api/chat', async (req, res) => {
       user: result.user,
       assistant: result.assistant,
       nlp: result.nlp,
+      learning: result.learning,
       audio_mode: result.audioMode,
       audio_url: result.audioUrl,
       voice_notice: result.voiceNotice ?? null,
@@ -90,6 +91,7 @@ app.post(
         user: result.user,
         assistant: result.assistant,
         nlp: result.nlp,
+        learning: result.learning,
         audio_mode: result.audioMode,
         audio_url: result.audioUrl,
         voice_notice: result.voiceNotice ?? null,
@@ -102,6 +104,45 @@ app.post(
     }
   },
 );
+
+app.get('/api/learning/status', (_req, res) => {
+  res.json(pipeline.getLearningStats());
+});
+
+app.post('/api/learning/feedback', (req, res) => {
+  const userText = typeof req.body?.userText === 'string' ? req.body.userText.trim().slice(0, 1000) : '';
+  const replyText = typeof req.body?.replyText === 'string' ? req.body.replyText.trim().slice(0, 2000) : undefined;
+  const betterReply = typeof req.body?.betterReply === 'string' ? req.body.betterReply.trim().slice(0, 2000) : undefined;
+  const intent = typeof req.body?.intent === 'string' ? req.body.intent.trim().slice(0, 40) : undefined;
+  const rating = req.body?.rating === 'down' ? 'down' : 'up';
+
+  if (!userText) {
+    res.status(400).json({ error: 'userText is required for continual learning feedback' });
+    return;
+  }
+
+  const outcome = pipeline.learner.applyFeedback({
+    userText,
+    replyText,
+    betterReply,
+    rating,
+    intent,
+  });
+
+  res.json(outcome);
+});
+
+app.post('/api/learning/train', (req, res) => {
+  const rawEpochs = Number(req.body?.epochs);
+  const epochs = Number.isFinite(rawEpochs) ? Math.max(1, Math.min(5, Math.round(rawEpochs))) : 2;
+  const stats = pipeline.learner.consolidateReplayEpoch(epochs);
+  res.json({ stats });
+});
+
+app.post('/api/learning/reset', (_req, res) => {
+  const stats = pipeline.learner.resetToBase();
+  res.json({ stats });
+});
 
 app.post('/api/history/sync', (req, res) => {
   const rawTurns = Array.isArray(req.body?.turns) ? req.body.turns : [];

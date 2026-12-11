@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 import { SVANLPAnalyzer, extractEntities, restorePunctuation, segmentClauses } from './analyzer';
 import { encodePcm16Wav, estimateSpokenDurationSec, parseWavMetadata } from './audioSynth';
+import { ContinualLearner } from './continualLearner';
 import { DialogueManager, solveSimpleMath } from './dialogue';
 import { ConversationMemory } from './memory';
 import { textToPhonemes, wordToPhonemes } from './phonemizer';
@@ -143,7 +147,7 @@ test('SVAPipeline processes text without synthetic buzz audio and supports clien
   const prevKey = process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
   try {
-    const pipeline = new SVAPipeline(6);
+    const pipeline = new SVAPipeline(6, null);
     assert.equal(pipeline.getStatus().turns, 0);
 
     const res = await pipeline.processText('Calculate 15 * 3');
@@ -251,7 +255,7 @@ test('SVAPipeline.hydrateHistory restores conversation memory and remembered use
   const prevKey = process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_API_KEY;
   try {
-    const pipeline = new SVAPipeline(40);
+    const pipeline = new SVAPipeline(40, null);
     const hydrated = pipeline.hydrateHistory([
       { role: 'user', text: 'My name is Maya' },
       { role: 'assistant', text: 'Nice to meet you, Maya!' },
@@ -265,5 +269,113 @@ test('SVAPipeline.hydrateHistory restores conversation memory and remembered use
     assert.match(greetRes.assistant, /Maya/);
   } finally {
     if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test('ContinualLearner pre-trains neural MLP with backpropagation, reduces loss, and retains base intents', () => {
+  const learner = new ContinualLearner(null);
+  const stats = learner.getStats();
+
+  assert.equal(stats.parameterCount, 10732);
+  assert.ok(stats.trainingSteps > 1000, 'Expected base pre-training gradient steps');
+  assert.ok(stats.lossHistory.length >= 4);
+  assert.ok(
+    stats.lossHistory[stats.lossHistory.length - 1] < stats.lossHistory[0],
+    'Expected neural cross-entropy loss to decrease during backpropagation',
+  );
+  assert.ok(stats.baseAccuracy >= 0.85, `Expected high base intent retention, got ${stats.baseAccuracy}`);
+
+  const mathPred = learner.predictIntent('calculate 42 * 7');
+  assert.equal(mathPred.intent, 'math');
+  assert.equal(mathPred.embedding.length, 32);
+});
+
+test('SVAPipeline continually learns conversation facts and recalls them on follow-up questions', async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const pipeline = new SVAPipeline(40, null);
+    const beforeSteps = pipeline.getLearningStats().trainingSteps;
+
+    const learnDrink = await pipeline.processText('My favorite drink is iced matcha');
+    assert.match(learnDrink.assistant, /iced matcha/i);
+    assert.equal(learnDrink.learning.learnedNewFact?.key, 'favorite drink');
+    assert.equal(learnDrink.learning.learnedNewFact?.value, 'iced matcha');
+    assert.ok(learnDrink.learning.trainingSteps > beforeSteps);
+
+    const learnCity = await pipeline.processText('I live in Tokyo');
+    assert.match(learnCity.assistant, /Tokyo/i);
+
+    const recallDrink = await pipeline.processText('What is my favorite drink?');
+    assert.match(recallDrink.assistant, /iced matcha/i);
+    assert.equal(recallDrink.learning.recalledSource, 'learned_fact');
+
+    const recallCity = await pipeline.processText('Where do I live?');
+    assert.match(recallCity.assistant, /Tokyo/i);
+    assert.equal(recallCity.learning.recalledSource, 'learned_fact');
+  } finally {
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test('ContinualLearner supports user Teach feedback without catastrophic forgetting of base intents', async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const pipeline = new SVAPipeline(40, null);
+    const { stats, taught } = pipeline.learner.applyFeedback({
+      userText: 'What is our deployment server port?',
+      betterReply: 'Our deployment server runs on port 3000 with Express.',
+      rating: 'up',
+    });
+
+    assert.ok(taught);
+    assert.equal(stats.taughtCount, 1);
+
+    // Exact and paraphrased recall work via hybrid neural embedding + lexical similarity
+    const answer = await pipeline.processText('What is our deployment server port?');
+    assert.equal(answer.assistant, 'Our deployment server runs on port 3000 with Express.');
+    assert.equal(answer.learning.recalledSource, 'taught_memory');
+
+    // Run replay consolidation epoch and verify base intents are NOT forgotten (EWC + Replay)
+    const consolidated = pipeline.learner.consolidateReplayEpoch(2);
+    assert.ok(consolidated.baseAccuracy >= 0.85);
+    const mathCheck = await pipeline.processText('Calculate 9 * 6');
+    assert.equal(mathCheck.assistant, 'The answer is 54.');
+  } finally {
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test('ContinualLearner saves and reloads checkpoints cleanly across restarts', () => {
+  const tmpFile = path.join(os.tmpdir(), `sva-continual-test-${Date.now()}.json`);
+  try {
+    const learnerA = new ContinualLearner(tmpFile);
+    learnerA.learnFromTurn('My favorite framework is React', 'Got it!', 'preference');
+    learnerA.applyFeedback({
+      userText: 'What is project codename?',
+      betterReply: 'The project codename is Horizon.',
+      rating: 'up',
+    });
+    const stepsA = learnerA.getStats().trainingSteps;
+
+    // Reload from disk into a fresh instance
+    const learnerB = new ContinualLearner(tmpFile);
+    const statsB = learnerB.getStats();
+    assert.equal(statsB.trainingSteps, stepsA);
+    assert.equal(statsB.factsCount, 1);
+    assert.equal(statsB.taughtCount, 1);
+
+    const recalledFact = learnerB.recallKnowledge('What is my favorite framework?');
+    assert.ok(recalledFact);
+    assert.match(recalledFact.answer, /React/);
+
+    const recalledTaught = learnerB.recallKnowledge('What is project codename?');
+    assert.ok(recalledTaught);
+    assert.equal(recalledTaught.answer, 'The project codename is Horizon.');
+  } finally {
+    if (fs.existsSync(tmpFile)) {
+      fs.unlinkSync(tmpFile);
+    }
   }
 });

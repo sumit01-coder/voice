@@ -9,6 +9,7 @@ SVA Studio is a full-stack English voice AI workspace built on **Node.js, Expres
 - **Hands-Free Live Voice Conversation**: Speak naturally in English with real-time speech-to-text, live microphone volume metering, configurable silence auto-send (`1.0s` / `1.5s` / `2.0s` / `3.0s`), inline mid-sentence pause chips (`pause 0.7s`), automatic AI voice reply, and automatic re-listening (plus instant `Speak Again` interruption).
 - **Natural Human Speech (Zero Synthetic Buzz)**: Synthesizes natural 24 kHz human English audio via server-side neural TTS when `GEMINI_API_KEY` is configured, and falls back seamlessly to the browser's highest-quality native human English voice (`window.speechSynthesis`).
 - **Hybrid Offline + Neural Intelligence**: Fast local NLP (text normalization, ARPAbet G2P phonemization, Naive Bayes intent classification, sentiment & entity extraction) and local dialogue memory work offline, with optional conversational enhancement when a server API key is present.
+- **Continual Deep Learning & Online ML**: Every conversation turn trains a pure-TypeScript 3-layer neural MLP (`128→64→32→12`, `10,732` trainable weights) via online backpropagation, Experience Replay, and Elastic Weight Consolidation (EWC) regularization—automatically extracting user facts/preferences, learning custom answers from `Helpful` / `Teach` feedback, and saving checkpoints to disk.
 - **Persistent Conversation History & Cloud Sync**: Every text and voice turn (including mid-sentence pause metadata) is saved locally with instant search, inline rename, delete, and JSON export, plus optional Google Sign-In cloud sync via Firebase Firestore.
 - **Responsive Multi-Device Studio UI**: Designed for phones, tablets, laptops, ultrawide monitors, and landscape viewports with `100dvh` safe-area ergonomics, a spring slide-over sidebar drawer, and three persisted visual themes (`Obsidian`, `Cobalt`, `Light`).
 
@@ -50,6 +51,17 @@ User Speech / Text
 | **SVA-Brain** | `src/sva/dialogue.ts`, `src/sva/geminiVoice.ts` | Local Dialogue Engine (`21.1M` Transformer spec) + `gemini-4-hydrogen` | Handles fast offline intents (math, time, greetings, jokes, memory recall, creative prompts) and upgrades open-ended replies into concise 1–3 sentence spoken answers when `GEMINI_API_KEY` is configured. |
 | **SVA-TTS** | `src/sva/geminiVoice.ts`, `src/sva/audioSynth.ts` | `gemini-3.8-flash-lite-tts` (`Kore`, 24 kHz WAV) / Web `SpeechSynthesis` | Generates warm, natural human English audio served at `/api/latest.wav` with zero buzzing artifacts, falling back automatically to native human browser speech. |
 | **SVA-Memory** | `src/sva/memory.ts`, `public/historyStore.js`, `public/firebaseHistory.js` | Rolling 40-turn RAM + `localStorage` + Firebase Firestore | Retains active dialogue context on the server, persists full conversation threads locally, and syncs user-owned conversations securely to Firestore on Google Sign-In. |
+| **SVA-Learner** | `src/sva/continualLearner.ts` | `128→64→32→12` Neural MLP + Experience Replay + EWC | Continuously learns from every conversation turn and user `Helpful`/`Teach` feedback using online backpropagation, semantic 32-dim neural embeddings, structured fact extraction, and persistent JSON weight checkpoints. |
+
+### Continual Deep Learning & Online ML Engine
+
+`ContinualLearner` (`src/sva/continualLearner.ts`) implements online continual learning directly from live conversations without external native ML runtimes:
+
+1. **Feature Encoding (`128`-dim)**: Encodes word unigrams, word bigrams, character trigrams (FNV-1a signed hashing trick), and structural cues into an L2-normalized dense input vector.
+2. **Deep Neural Architecture (`128 → 64 → 32 → 12`)**: Two ReLU hidden layers with He initialization (`10,732` trainable weights) feeding a 12-class Softmax intent head, while Layer 2 serves as a `32`-dim dense neural semantic embedding.
+3. **Anti-Forgetting Online Backpropagation**: Every turn runs mini-batch SGD with momentum (`0.78`) mixing the new conversation sample with samples from a 240-item **Experience Replay Buffer**, regularized by an **EWC-style quadratic weight anchor** (`λ = 0.0025`) toward base pre-trained weights so SVA adapts continuously without forgetting core skills (`math`, `time_date`, `greeting`, `memory_recall`).
+4. **Conversational Fact Extraction & Semantic Recall**: Automatically extracts preferences, locations, occupations, definitions, and notes from natural conversation (`"My favorite drink is iced matcha"`, `"I live in Tokyo"`, `"RAG means ..."`) and combines structured matching with hybrid lexical + 32-dim neural cosine similarity for taught Q&A corrections.
+5. **Disk Checkpoints**: Automatically persists trained weights, replay samples, loss history, and learned memories to `data/sva-continual-model.json`.
 
 ### How Hands-Free Pause Detection Works
 
@@ -121,6 +133,10 @@ The sidebar follows a top-to-bottom task hierarchy:
 | `GET /api/latest.wav` | Streams the most recent 24 kHz neural TTS WAV buffer (`Cache-Control: no-store`). |
 | `POST /api/history/sync` | Hydrates server-side `ConversationMemory` and remembered user details when reopening a saved conversation. |
 | `POST /api/clear` | Clears active server-side dialogue memory and audio buffer for a fresh conversation. |
+| `GET /api/learning/status` | Returns neural MLP architecture, training steps, cross-entropy loss curve, base retention accuracy, replay buffer count, learned facts, and taught replies. |
+| `POST /api/learning/feedback` | Accepts `{ userText, replyText?, betterReply?, rating }` to reinforce helpful replies or teach SVA a custom response via immediate multi-step replay backpropagation. |
+| `POST /api/learning/train` | Runs full Experience Replay consolidation epochs over the replay buffer and saves the updated neural checkpoint. |
+| `POST /api/learning/reset` | Resets online continual weights back to the base pre-trained checkpoint. |
 
 ---
 
@@ -130,12 +146,13 @@ The sidebar follows a top-to-bottom task hierarchy:
 .
 ├── server.ts                  # Express server, API routes, static hosting (port 3000)
 ├── public/
-│   ├── index.html             # SVA Studio UI, themes, responsive CSS, Canvas Orb & Aurora
+│   ├── index.html             # SVA Studio UI, themes, responsive CSS, Canvas Orb & Learning Drawer
 │   ├── voiceController.js     # Hands-free voice turn state machine & pause duration analyzer
 │   ├── historyStore.js        # Local conversation history store (search, rename, delete, export)
 │   └── firebaseHistory.js     # Firebase Auth (Google Sign-In) & Firestore Cloud Sync
 ├── src/sva/
-│   ├── pipeline.ts            # Unified SVA voice/text pipeline & memory hydration
+│   ├── pipeline.ts            # Unified SVA voice/text pipeline, continual learning & memory hydration
+│   ├── continualLearner.ts    # Pure-TS 128→64→32→12 Neural MLP, Replay, EWC & semantic memory
 │   ├── geminiVoice.ts         # Server-side @google/genai TTS, ASR, and conversational replies
 │   ├── analyzer.ts            # Offline Naive Bayes intent, sentiment, entity & clause analyzer
 │   ├── dialogue.ts            # Local dialogue manager, math/time/memory/story engine
@@ -143,7 +160,7 @@ The sidebar follows a top-to-bottom task hierarchy:
 │   ├── textNormalizer.ts      # Written-to-spoken English normalizer
 │   ├── phonemizer.ts          # English ARPAbet G2P phonemizer
 │   ├── audioSynth.ts          # WAV header/RMS parser & spoken duration estimator
-│   └── sva.test.ts            # Unit tests for NLP, dialogue, voice pauses, and history store
+│   └── sva.test.ts            # Unit tests for NLP, continual ML, dialogue, voice pauses & history
 ├── firestore.rules            # Hardened user-scoped Firestore security rules
 ├── firestore.rules.test.ts    # Security rules invariant & adversarial payload tests
 └── firebase-blueprint.json    # Firestore data model & collection schema

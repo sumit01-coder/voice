@@ -1439,6 +1439,341 @@
       .hero-p { display: none; }
       .stage-scroll { padding-top: 10px; padding-bottom: 102px; }
     }
+
+    /* Continual Deep Learning Drawer & Inline Message Feedback */
+    .learning-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.56);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 44;
+      transition: opacity 220ms ease, visibility 220ms ease;
+    }
+    .learning-backdrop.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .learning-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(420px, 100vw);
+      background: var(--sidebar-bg);
+      border-left: 1px solid var(--border);
+      box-shadow: -14px 0 40px rgba(0, 0, 0, 0.42);
+      z-index: 48;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(104%);
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform 280ms var(--ease-out), visibility 280ms ease;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+    }
+    .learning-drawer.open {
+      transform: translateX(0);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .learning-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 16px 16px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .learning-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+    .learning-sub {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .btn-learning-close {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      min-height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .btn-learning-close:hover { background: var(--surface-2); border-color: var(--border-strong); }
+
+    .learning-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .learn-metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .learn-metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .learn-metric-label {
+      font-size: 0.7rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .learn-metric-value {
+      font-family: var(--font-mono);
+      font-size: 1.04rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .learn-metric-value.accent { color: var(--secondary); }
+
+    .learn-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .learn-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .learn-sec-meta {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .loss-spark-svg {
+      width: 100%;
+      height: 76px;
+      display: block;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .learn-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-learn-primary,
+    .btn-learn-secondary {
+      flex: 1;
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 140ms ease, background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+    }
+    .btn-learn-primary {
+      background: var(--primary);
+      color: #FFFFFF;
+      border: 1px solid transparent;
+    }
+    .btn-learn-primary:hover { opacity: 0.94; }
+    .btn-learn-primary:active { transform: scale(0.98); }
+    .btn-learn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-learn-secondary:hover { border-color: var(--border-strong); }
+    .btn-learn-primary:disabled,
+    .btn-learn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .teach-drawer-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .teach-input {
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+    }
+    .teach-input::placeholder { color: var(--muted); }
+    .teach-input:focus { outline: none; border-color: var(--primary); }
+
+    .learn-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .learn-item {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .learn-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .learn-item-key {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--primary);
+      word-break: break-word;
+    }
+    .learn-item-tag {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .learn-item-val {
+      font-size: 0.8rem;
+      color: var(--text);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+    .learn-empty {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    /* Inline Helpful & Teach Controls inside AI Bubbles */
+    .feedback-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+    .btn-feedback {
+      min-height: 28px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .btn-feedback:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-feedback.trained {
+      color: var(--secondary);
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    .teach-inline-form {
+      margin-top: 9px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .teach-inline-label {
+      font-size: 0.73rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .teach-inline-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .teach-inline-row .teach-input {
+      flex: 1;
+      min-width: 160px;
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+    .learning-note-chip {
+      margin-top: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--secondary);
+      cursor: pointer;
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: 8px;
+      padding: 4px 8px;
+    }
+    .learning-note-chip:hover { background: rgba(16, 185, 129, 0.14); }
+
+    @media (max-width: 960px) {
+      .btn-learning-close { min-width: 44px; min-height: 44px; }
+      .btn-feedback { min-height: 34px; padding: 6px 10px; }
+    }
   </style>
 </head>
 <body>
@@ -1484,6 +1819,13 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
           Models
         </span>
+      </button>
+      <button class="nav-item" id="learningNavBtn" type="button" data-testid="nav-learning" onclick="selectNav(this, 'learning')">
+        <span class="nav-item-main">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a4 4 0 0 0-4 4v1a3 3 0 0 0-2 5.24A3 3 0 0 0 8 18h1a3 3 0 0 0 6 0h1a3 3 0 0 0 2-5.76A3 3 0 0 0 16 7V6a4 4 0 0 0-4-4Z"/><path d="M12 2v20"/></svg>
+          Learning
+        </span>
+        <span class="nav-badge" id="learningFactsBadge">0</span>
       </button>
     </nav>
 
@@ -1547,6 +1889,13 @@
               <div style="min-width:0"><div class="stack-title">SVA-Memory</div><div class="stack-sub">Local + Cloud Sync</div></div>
             </div>
             <span class="stack-status">Active</span>
+          </div>
+          <div class="stack-card" style="cursor:pointer" onclick="openLearningDrawer()">
+            <div class="stack-left">
+              <div class="stack-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20"/><path d="M5 7h14"/><path d="M5 17h14"/></svg></div>
+              <div style="min-width:0"><div class="stack-title">SVA-Learner</div><div class="stack-sub" id="learnerStackMeta">128→64→32→12 MLP</div></div>
+            </div>
+            <span class="stack-status" id="learnerStackStatus">Online</span>
           </div>
         </div>
       </details>
@@ -1691,6 +2040,84 @@
     </div>
   </main>
 
+  <div class="learning-backdrop" id="learningBackdrop" aria-hidden="true"></div>
+  <aside class="learning-drawer" id="learningDrawer" aria-label="Continual Deep Learning Engine" data-testid="learning-drawer">
+    <div class="learning-head">
+      <div>
+        <div class="learning-title">Continual Learning</div>
+        <div class="learning-sub" id="learningArchText">128→64→32→12 Neural MLP · Replay + EWC</div>
+      </div>
+      <button class="btn-learning-close" id="learningCloseBtn" type="button" aria-label="Close Continual Learning panel" onclick="closeLearningDrawer()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <div class="learning-body">
+      <div class="learn-metric-grid">
+        <div class="learn-metric-card">
+          <span class="learn-metric-label">Training Steps</span>
+          <span class="learn-metric-value" id="learnStepsVal" data-testid="learn-steps">0</span>
+        </div>
+        <div class="learn-metric-card">
+          <span class="learn-metric-label">Neural Loss</span>
+          <span class="learn-metric-value accent" id="learnLossVal" data-testid="learn-loss">0.0000</span>
+        </div>
+        <div class="learn-metric-card">
+          <span class="learn-metric-label">Base Retention</span>
+          <span class="learn-metric-value" id="learnAccVal">0%</span>
+        </div>
+        <div class="learn-metric-card">
+          <span class="learn-metric-label">Replay Buffer</span>
+          <span class="learn-metric-value" id="learnReplayVal">0 / 240</span>
+        </div>
+      </div>
+
+      <section class="learn-section" aria-label="Neural training loss curve">
+        <div class="learn-sec-head">
+          <span>Online Backprop Loss Curve</span>
+          <span class="learn-sec-meta" id="learnParamsMeta">10,732 params</span>
+        </div>
+        <svg class="loss-spark-svg" id="lossSparkSvg" viewBox="0 0 340 76" preserveAspectRatio="none" aria-label="Cross-entropy loss history chart"></svg>
+        <div class="learn-actions-row">
+          <button class="btn-learn-primary" id="consolidateBtn" type="button" data-testid="consolidate-btn">Consolidate Replay Epoch</button>
+          <button class="btn-learn-secondary" id="resetWeightsBtn" type="button">Reset Weights</button>
+        </div>
+      </section>
+
+      <section class="learn-section" aria-label="Teach SVA directly">
+        <div class="learn-sec-head">
+          <span>Teach New Knowledge</span>
+          <span class="learn-sec-meta" id="teachStatusMeta">Instant neural update</span>
+        </div>
+        <form class="teach-drawer-form" id="drawerTeachForm">
+          <input class="teach-input" id="teachPromptInput" type="text" placeholder="When I ask (e.g. What is my Wi-Fi password?)" maxlength="500" required />
+          <input class="teach-input" id="teachReplyInput" type="text" placeholder="Reply with (e.g. Your guest Wi-Fi is Studio-5G.)" maxlength="1000" required />
+          <button class="btn-learn-primary" id="drawerTeachBtn" type="submit">Train Neural Memory</button>
+        </form>
+      </section>
+
+      <section class="learn-section" aria-label="Learned facts from conversation">
+        <div class="learn-sec-head">
+          <span>Learned Conversation Facts</span>
+          <span class="learn-sec-meta" id="factsCountMeta">0 facts</span>
+        </div>
+        <div class="learn-list" id="learnedFactsList" data-testid="learned-facts-list">
+          <div class="learn-empty">Tell SVA facts like "My favorite drink is iced matcha" or "I live in Tokyo" and it will automatically extract and recall them.</div>
+        </div>
+      </section>
+
+      <section class="learn-section" aria-label="Taught Q and A memories">
+        <div class="learn-sec-head">
+          <span>Taught Q&amp;A Responses</span>
+          <span class="learn-sec-meta" id="taughtCountMeta">0 taught</span>
+        </div>
+        <div class="learn-list" id="taughtMemoriesList" data-testid="taught-memories-list">
+          <div class="learn-empty">Click "Teach" on any AI reply or use the form above to fine-tune semantic recall.</div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
   <script type="module">
     import { VoiceTurnController } from "/voiceController.js";
     import { ConversationHistoryStore, formatRelativeTime } from "/historyStore.js";
@@ -1733,6 +2160,29 @@
     const octx = orbCanvas.getContext("2d");
     const ribbonCanvas = document.getElementById("ribbonCanvas");
     const rctx = ribbonCanvas.getContext("2d");
+
+    const learningBackdrop = document.getElementById("learningBackdrop");
+    const learningDrawer = document.getElementById("learningDrawer");
+    const learningFactsBadge = document.getElementById("learningFactsBadge");
+    const learningArchText = document.getElementById("learningArchText");
+    const learnerStackMeta = document.getElementById("learnerStackMeta");
+    const learnerStackStatus = document.getElementById("learnerStackStatus");
+    const learnStepsVal = document.getElementById("learnStepsVal");
+    const learnLossVal = document.getElementById("learnLossVal");
+    const learnAccVal = document.getElementById("learnAccVal");
+    const learnReplayVal = document.getElementById("learnReplayVal");
+    const learnParamsMeta = document.getElementById("learnParamsMeta");
+    const lossSparkSvg = document.getElementById("lossSparkSvg");
+    const consolidateBtn = document.getElementById("consolidateBtn");
+    const resetWeightsBtn = document.getElementById("resetWeightsBtn");
+    const drawerTeachForm = document.getElementById("drawerTeachForm");
+    const teachPromptInput = document.getElementById("teachPromptInput");
+    const teachReplyInput = document.getElementById("teachReplyInput");
+    const teachStatusMeta = document.getElementById("teachStatusMeta");
+    const factsCountMeta = document.getElementById("factsCountMeta");
+    const taughtCountMeta = document.getElementById("taughtCountMeta");
+    const learnedFactsList = document.getElementById("learnedFactsList");
+    const taughtMemoriesList = document.getElementById("taughtMemoriesList");
 
     const DRAWER_BREAKPOINT = 960;
     let wasDrawerViewport = window.innerWidth <= DRAWER_BREAKPOINT;
@@ -1835,8 +2285,201 @@
         modelsDetails.open = true;
         stackList.classList.add("highlighted");
         modelsDetails.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } else if (section === "learning") {
+        if (isDrawerViewport()) closeSidebar();
+        openLearningDrawer();
       }
     }
+
+    function openLearningDrawer() {
+      learningDrawer.classList.add("open");
+      learningBackdrop.classList.add("visible");
+      learningBackdrop.setAttribute("aria-hidden", "false");
+      refreshLearningStats();
+    }
+
+    function closeLearningDrawer() {
+      learningDrawer.classList.remove("open");
+      learningBackdrop.classList.remove("visible");
+      learningBackdrop.setAttribute("aria-hidden", "true");
+    }
+
+    learningBackdrop.addEventListener("click", closeLearningDrawer);
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && learningDrawer.classList.contains("open")) {
+        closeLearningDrawer();
+      }
+    });
+
+    function renderLossSparkline(history) {
+      const pts = Array.isArray(history) && history.length > 0 ? history : [0.5];
+      const w = 340, h = 76, padX = 8, padY = 10;
+      const minV = Math.min(...pts, 0);
+      const maxV = Math.max(...pts, minV + 0.05);
+      const span = maxV - minV || 1;
+
+      const coords = pts.map((v, i) => {
+        const x = pts.length === 1 ? w / 2 : padX + (i / (pts.length - 1)) * (w - padX * 2);
+        const y = h - padY - ((v - minV) / span) * (h - padY * 2);
+        return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+      });
+
+      const linePath = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x},${y}`).join(" ");
+      const areaPath =
+        coords.length > 1
+          ? `${linePath} L${coords[coords.length - 1][0]},${h} L${coords[0][0]},${h} Z`
+          : "";
+      const last = coords[coords.length - 1];
+
+      lossSparkSvg.innerHTML =
+        `<defs><linearGradient id="lossGrad" x1="0" y1="0" x2="0" y2="1">` +
+        `<stop offset="0%" stop-color="#10B981" stop-opacity="0.32"/>` +
+        `<stop offset="100%" stop-color="#10B981" stop-opacity="0.02"/>` +
+        `</linearGradient></defs>` +
+        (areaPath ? `<path d="${areaPath}" fill="url(#lossGrad)"/>` : "") +
+        `<path d="${linePath}" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<circle cx="${last[0]}" cy="${last[1]}" r="3.6" fill="#3B82F6" stroke="#FFFFFF" stroke-width="1.2"/>`;
+    }
+
+    function renderLearningDrawer(stats) {
+      if (!stats) return;
+      const knowledgeTotal = (stats.factsCount || 0) + (stats.taughtCount || 0);
+      learningFactsBadge.textContent = String(knowledgeTotal);
+      learningArchText.textContent = stats.architecture || "128→64→32→12 Neural MLP · Replay + EWC";
+      learnerStackMeta.textContent = `${stats.trainingSteps || 0} steps · Loss ${Number(stats.currentLoss || 0).toFixed(3)}`;
+      learnerStackStatus.textContent = `${knowledgeTotal} learned`;
+
+      learnStepsVal.textContent = String(stats.trainingSteps || 0);
+      learnLossVal.textContent = Number(stats.currentLoss || 0).toFixed(4);
+      learnAccVal.textContent = `${Math.round((stats.baseAccuracy || 0) * 100)}%`;
+      learnReplayVal.textContent = `${stats.replayBufferSize || 0} / ${stats.maxReplayBuffer || 240}`;
+      learnParamsMeta.textContent = `${Number(stats.parameterCount || 0).toLocaleString()} params`;
+      factsCountMeta.textContent = `${stats.factsCount || 0} facts`;
+      taughtCountMeta.textContent = `${stats.taughtCount || 0} taught`;
+
+      renderLossSparkline(stats.lossHistory || []);
+
+      learnedFactsList.textContent = "";
+      const facts = Array.isArray(stats.facts) ? stats.facts : [];
+      if (facts.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "learn-empty";
+        empty.textContent = 'Tell SVA facts like "My favorite drink is iced matcha" or "I live in Tokyo" and it will automatically extract and recall them.';
+        learnedFactsList.appendChild(empty);
+      } else {
+        for (const f of facts) {
+          const card = document.createElement("div");
+          card.className = "learn-item";
+          const top = document.createElement("div");
+          top.className = "learn-item-top";
+          const keyEl = document.createElement("span");
+          keyEl.className = "learn-item-key";
+          keyEl.textContent = f.key.replace(/^definition:/, "");
+          const tagEl = document.createElement("span");
+          tagEl.className = "learn-item-tag";
+          tagEl.textContent = `${f.category} · ×${f.reinforcements}`;
+          top.appendChild(keyEl);
+          top.appendChild(tagEl);
+          const valEl = document.createElement("div");
+          valEl.className = "learn-item-val";
+          valEl.textContent = f.value;
+          card.appendChild(top);
+          card.appendChild(valEl);
+          learnedFactsList.appendChild(card);
+        }
+      }
+
+      taughtMemoriesList.textContent = "";
+      const taught = Array.isArray(stats.taughtPairs) ? stats.taughtPairs : [];
+      if (taught.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "learn-empty";
+        empty.textContent = 'Click "Teach" on any AI reply or use the form above to fine-tune semantic recall.';
+        taughtMemoriesList.appendChild(empty);
+      } else {
+        for (const t of taught) {
+          const card = document.createElement("div");
+          card.className = "learn-item";
+          const top = document.createElement("div");
+          top.className = "learn-item-top";
+          const keyEl = document.createElement("span");
+          keyEl.className = "learn-item-key";
+          keyEl.textContent = t.prompt;
+          const tagEl = document.createElement("span");
+          tagEl.className = "learn-item-tag";
+          tagEl.textContent = `${t.intent} · ×${t.reinforcements}`;
+          top.appendChild(keyEl);
+          top.appendChild(tagEl);
+          const valEl = document.createElement("div");
+          valEl.className = "learn-item-val";
+          valEl.textContent = t.response;
+          card.appendChild(top);
+          card.appendChild(valEl);
+          taughtMemoriesList.appendChild(card);
+        }
+      }
+    }
+
+    async function refreshLearningStats() {
+      try {
+        const res = await fetch("/api/learning/status");
+        if (!res.ok) return;
+        const stats = await res.json();
+        renderLearningDrawer(stats);
+      } catch (_) {}
+    }
+
+    consolidateBtn.addEventListener("click", async () => {
+      consolidateBtn.disabled = true;
+      consolidateBtn.textContent = "Training Replay Epoch...";
+      try {
+        const res = await fetch("/api/learning/train", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ epochs: 2 }),
+        });
+        const data = await res.json();
+        if (data.stats) renderLearningDrawer(data.stats);
+      } catch (_) {
+      } finally {
+        consolidateBtn.disabled = false;
+        consolidateBtn.textContent = "Consolidate Replay Epoch";
+      }
+    });
+
+    resetWeightsBtn.addEventListener("click", async () => {
+      resetWeightsBtn.disabled = true;
+      try {
+        const res = await fetch("/api/learning/reset", { method: "POST" });
+        const data = await res.json();
+        if (data.stats) renderLearningDrawer(data.stats);
+      } catch (_) {
+      } finally {
+        resetWeightsBtn.disabled = false;
+      }
+    });
+
+    drawerTeachForm.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const prompt = teachPromptInput.value.trim();
+      const reply = teachReplyInput.value.trim();
+      if (!prompt || !reply) return;
+      teachStatusMeta.textContent = "Training...";
+      try {
+        const res = await fetch("/api/learning/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userText: prompt, betterReply: reply, rating: "up" }),
+        });
+        const data = await res.json();
+        if (data.stats) renderLearningDrawer(data.stats);
+        teachPromptInput.value = "";
+        teachReplyInput.value = "";
+        teachStatusMeta.textContent = "Learned & Saved ✓";
+      } catch (_) {
+        teachStatusMeta.textContent = "Training failed";
+      }
+    });
 
     function setTheme(name) {
       const valid = name === "cobalt" || name === "light" ? name : "obsidian";
@@ -1924,7 +2567,7 @@
 
     function renderLoop(now = 0) {
       requestAnimationFrame(renderLoop);
-      if (document.hidden) return;
+      if (document.hidden || learningDrawer.classList.contains("open")) return;
       const minDelta = mode === "idle" ? 32 : 24;
       if (now && now - lastRenderAt < minDelta) return;
       lastRenderAt = now;
@@ -2268,7 +2911,123 @@
       window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
     }
 
-    function fillAIBubble(wrap, text, audioUrl, metaText, voiceMode) {
+    function attachLearningControls(bubble, bar, { userPrompt, aiReply, learningInfo }) {
+      if (learningInfo && (learningInfo.learnedNewFact || learningInfo.recalledSource)) {
+        const note = document.createElement("button");
+        note.type = "button";
+        note.className = "learning-note-chip";
+        if (learningInfo.learnedNewFact) {
+          note.textContent = `Neural Memory Learned: ${learningInfo.learnedNewFact.key} · Loss ${Number(learningInfo.currentLoss).toFixed(3)}`;
+        } else {
+          const srcLabel = learningInfo.recalledSource === "taught_memory" ? "Taught Memory" : "Learned Fact";
+          note.textContent = `Recalled from ${srcLabel} · Step ${learningInfo.trainingSteps}`;
+        }
+        note.addEventListener("click", openLearningDrawer);
+        bubble.appendChild(note);
+      }
+
+      if (!userPrompt || !aiReply) return;
+
+      const actions = document.createElement("div");
+      actions.className = "feedback-actions";
+
+      const helpfulBtn = document.createElement("button");
+      helpfulBtn.type = "button";
+      helpfulBtn.className = "btn-feedback";
+      helpfulBtn.textContent = "Helpful";
+      helpfulBtn.addEventListener("click", async () => {
+        helpfulBtn.disabled = true;
+        try {
+          const res = await fetch("/api/learning/feedback", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userText: userPrompt, replyText: aiReply, rating: "up" }),
+          });
+          const data = await res.json();
+          helpfulBtn.classList.add("trained");
+          helpfulBtn.textContent = "Reinforced ✓";
+          if (data.stats) renderLearningDrawer(data.stats);
+        } catch (_) {
+          helpfulBtn.disabled = false;
+        }
+      });
+
+      const teachBtn = document.createElement("button");
+      teachBtn.type = "button";
+      teachBtn.className = "btn-feedback";
+      teachBtn.textContent = "Teach";
+      teachBtn.addEventListener("click", () => {
+        const existing = bubble.querySelector(".teach-inline-form");
+        if (existing) {
+          existing.remove();
+          return;
+        }
+        const form = document.createElement("form");
+        form.className = "teach-inline-form";
+
+        const lbl = document.createElement("div");
+        lbl.className = "teach-inline-label";
+        lbl.textContent = `Teach a better reply when you say: "${userPrompt.slice(0, 72)}"`;
+
+        const row = document.createElement("div");
+        row.className = "teach-inline-row";
+
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "teach-input";
+        inp.placeholder = "Type the ideal answer SVA should learn...";
+        inp.maxLength = 1000;
+        inp.required = true;
+
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "submit";
+        saveBtn.className = "btn-feedback trained";
+        saveBtn.textContent = "Train";
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "btn-feedback";
+        cancelBtn.textContent = "Cancel";
+        cancelBtn.addEventListener("click", () => form.remove());
+
+        form.addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const betterReply = inp.value.trim();
+          if (!betterReply) return;
+          saveBtn.disabled = true;
+          saveBtn.textContent = "Training...";
+          try {
+            const res = await fetch("/api/learning/feedback", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ userText: userPrompt, betterReply, rating: "up" }),
+            });
+            const data = await res.json();
+            if (data.stats) renderLearningDrawer(data.stats);
+            teachBtn.classList.add("trained");
+            teachBtn.textContent = "Taught ✓";
+            form.remove();
+          } catch (_) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = "Train";
+          }
+        });
+
+        row.appendChild(inp);
+        row.appendChild(saveBtn);
+        row.appendChild(cancelBtn);
+        form.appendChild(lbl);
+        form.appendChild(row);
+        bubble.appendChild(form);
+        inp.focus();
+      });
+
+      actions.appendChild(helpfulBtn);
+      actions.appendChild(teachBtn);
+      bar.appendChild(actions);
+    }
+
+    function fillAIBubble(wrap, text, audioUrl, metaText, voiceMode, userPrompt = "", learningInfo = null) {
       const bubble = wrap.querySelector(".bubble");
       bubble.textContent = "";
       bubble.appendChild(buildMsgHead("SVA ASSISTANT", metaText || ""));
@@ -2294,6 +3053,13 @@
           setOrbMode("idle", "Ready · Local Transformer + Voice");
         };
         bubble.appendChild(audio);
+        const bar = document.createElement("div");
+        bar.className = "voice-bar";
+        const label = document.createElement("span");
+        label.textContent = "24 kHz Neural Voice";
+        bar.appendChild(label);
+        attachLearningControls(bubble, bar, { userPrompt, aiReply: text, learningInfo });
+        bubble.appendChild(bar);
         audio.play().catch(() => {
           onAiReplyAudioFinished();
         });
@@ -2309,6 +3075,7 @@
         btn.addEventListener("click", () => speakHumanText(text, btn, label));
         bar.appendChild(btn);
         bar.appendChild(label);
+        attachLearningControls(bubble, bar, { userPrompt, aiReply: text, learningInfo });
         bubble.appendChild(bar);
         voiceCtrl.onAiSpeakingStart();
         renderVoicePanel();
@@ -2319,7 +3086,7 @@
       chatScroll.scrollTop = chatScroll.scrollHeight;
     }
 
-    function addSavedAIBubble(text, metaText, audioMode) {
+    function addSavedAIBubble(text, metaText, audioMode, userPrompt = "") {
       heroBlock.classList.add("compact");
       const wrap = document.createElement("div");
       wrap.className = "msg ai";
@@ -2342,6 +3109,7 @@
         btn.addEventListener("click", () => speakHumanText(text, btn, label));
         bar.appendChild(btn);
         bar.appendChild(label);
+        attachLearningControls(bubble, bar, { userPrompt, aiReply: text, learningInfo: null });
         bubble.appendChild(bar);
       }
       wrap.appendChild(bubble);
@@ -2421,14 +3189,17 @@
       chatInner.appendChild(heroBlock);
       if (freshConv && freshConv.messages.length > 0) {
         heroBlock.classList.add("compact");
+        let lastUserPrompt = "";
         for (const msg of freshConv.messages) {
           if (msg.role === "user") {
+            lastUserPrompt = msg.text;
             addUserBubble(msg.text, msg.metaText, msg.segments);
           } else {
-            addSavedAIBubble(msg.text, msg.metaText, msg.audioMode);
+            addSavedAIBubble(msg.text, msg.metaText, msg.audioMode, lastUserPrompt);
           }
         }
         await hydrateBackendContext(freshConv.messages);
+        refreshLearningStats();
         setOrbMode("idle", `Loaded · ${freshConv.messages.length} saved turns`);
         chatScroll.scrollTop = chatScroll.scrollHeight;
       } else {
@@ -2716,7 +3487,8 @@
           const meta = `${nlpTag}${data.duration_s || 0}s ${audioLabel} · ${data.latency_s || 0}s`;
           const aiReply = data.assistant || "(no response)";
           setTelemetryText(`${nlpTag}Latency ${data.latency_s}s · ${audioLabel}`);
-          fillAIBubble(thinkingEl, aiReply, data.audio_url, meta, data.audio_mode);
+          fillAIBubble(thinkingEl, aiReply, data.audio_url, meta, data.audio_mode, clean, data.learning || null);
+          refreshLearningStats();
           await recordCompletedTurn({
             userText: clean,
             userMeta: metaLabel,
@@ -3016,7 +3788,8 @@
           const audioLabel = data.audio_mode === "neural_wav" ? "24 kHz WAV" : "Human Speech";
           const aiMeta = `${nlpTag}${data.duration_s}s ${audioLabel}`;
           const aiReply = data.assistant || "(no response)";
-          fillAIBubble(thinkingEl, aiReply, data.audio_url, aiMeta, data.audio_mode);
+          fillAIBubble(thinkingEl, aiReply, data.audio_url, aiMeta, data.audio_mode, userSpoken, data.learning || null);
+          refreshLearningStats();
           await recordCompletedTurn({
             userText: userSpoken,
             userMeta,
@@ -3153,6 +3926,8 @@
     window.sendMessage = sendMessage;
     window.clearChat = clearChat;
     window.toggleMic = toggleMic;
+    window.openLearningDrawer = openLearningDrawer;
+    window.closeLearningDrawer = closeLearningDrawer;
     window._svaVoiceTest = {
       startSimulatedSession() {
         voiceCtrl.setPauseThresholdMs(Number(pauseSelect.value));
@@ -3187,6 +3962,7 @@
     // Render local saved history immediately on load, then wire Firebase Cloud Sync
     renderConversationList();
     updateSyncCardUI(null);
+    refreshLearningStats();
     initFirebaseHistory().then((res) => {
       if (!res.ready) return;
       subscribeToAuth((user) => {
