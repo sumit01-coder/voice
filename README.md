@@ -176,16 +176,24 @@ The sidebar follows a top-to-bottom task hierarchy:
 npm install
 ```
 
-### 2. Configure Environment (Optional Neural Voice)
+### 2. Configure Environment (`.env`)
 
-Create a `.env` file based on `.env.example` if you want server-side neural TTS/ASR/chat:
+Copy `.env.example` to `.env` (already ignored by `.gitignore`) to configure optional server-side neural voice and Firebase cloud sync without committing any keys to git:
 
 ```env
-GEMINI_API_KEY=your_api_key_here
 PORT=3000
+GEMINI_API_KEY=your_gemini_api_key_here
+
+FIREBASE_PROJECT_ID=your_project_id
+FIREBASE_APP_ID=your_app_id
+FIREBASE_API_KEY=your_firebase_web_api_key
+FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
+FIREBASE_DATABASE_ID=your_firestore_database_id
+FIREBASE_STORAGE_BUCKET=your_project.firebasestorage.app
+FIREBASE_MESSAGING_SENDER_ID=your_sender_id
 ```
 
-> Without `GEMINI_API_KEY`, SVA Studio automatically runs in **offline local NLP/dialogue + native browser human voice** mode with zero configuration required.
+> Both `.env` and `firebase-applet-config.json` are listed in `.gitignore` so credentials are never committed. Without `GEMINI_API_KEY`, SVA Studio automatically runs in **offline local NLP/dialogue + native browser human voice** mode with zero configuration required.
 
 ### 3. Start the Development Server
 

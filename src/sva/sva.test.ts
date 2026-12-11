@@ -8,6 +8,7 @@ import { SVANLPAnalyzer, extractEntities, restorePunctuation, segmentClauses } f
 import { encodePcm16Wav, estimateSpokenDurationSec, parseWavMetadata } from './audioSynth';
 import { ContinualLearner } from './continualLearner';
 import { DialogueManager, solveSimpleMath } from './dialogue';
+import { loadLocalEnvFile, resolveFirebaseClientConfig } from './envConfig';
 import { ConversationMemory } from './memory';
 import { textToPhonemes, wordToPhonemes } from './phonemizer';
 import { SVAPipeline } from './pipeline';
@@ -377,5 +378,52 @@ test('ContinualLearner saves and reloads checkpoints cleanly across restarts', (
     if (fs.existsSync(tmpFile)) {
       fs.unlinkSync(tmpFile);
     }
+  }
+});
+
+test('envConfig loads local .env without overriding host env and prioritizes FIREBASE_* env vars', () => {
+  const tmpEnv = path.join(os.tmpdir(), `sva-env-test-${Date.now()}.env`);
+  const tmpJson = path.join(os.tmpdir(), `sva-fb-test-${Date.now()}.json`);
+  try {
+    fs.writeFileSync(
+      tmpEnv,
+      [
+        '# comment line',
+        'PORT=3000',
+        'FIREBASE_PROJECT_ID="env-project"',
+        "FIREBASE_API_KEY='env-key-123'",
+        'FIREBASE_DATABASE_ID=env-db',
+      ].join('\n'),
+      'utf8',
+    );
+    fs.writeFileSync(
+      tmpJson,
+      JSON.stringify({
+        projectId: 'json-project',
+        apiKey: 'json-key-999',
+        firestoreDatabaseId: 'json-db',
+        authDomain: 'json-project.firebaseapp.com',
+      }),
+      'utf8',
+    );
+
+    const targetEnv: Record<string, string | undefined> = { PORT: '4000' };
+    const loaded = loadLocalEnvFile(tmpEnv, targetEnv);
+    assert.equal(loaded, 3);
+    assert.equal(targetEnv.PORT, '4000'); // Host env preserved
+    assert.equal(targetEnv.FIREBASE_PROJECT_ID, 'env-project');
+    assert.equal(targetEnv.FIREBASE_API_KEY, 'env-key-123');
+
+    const resolved = resolveFirebaseClientConfig(targetEnv, tmpJson);
+    assert.ok(resolved);
+    assert.equal(resolved.projectId, 'env-project');
+    assert.equal(resolved.apiKey, 'env-key-123');
+    assert.equal(resolved.firestoreDatabaseId, 'env-db');
+    assert.equal(resolved.authDomain, 'json-project.firebaseapp.com');
+
+    assert.equal(resolveFirebaseClientConfig({}, null), null);
+  } finally {
+    if (fs.existsSync(tmpEnv)) fs.unlinkSync(tmpEnv);
+    if (fs.existsSync(tmpJson)) fs.unlinkSync(tmpJson);
   }
 });

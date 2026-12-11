@@ -7,6 +7,33 @@
   <meta name="description" content="Self-developed offline English voice AI studio featuring local NLP analysis, dialogue memory, creative text generation, and real-time voice synthesis." />
   <meta property="og:title" content="SVA Studio — Local Voice AI Platform" />
   <meta property="og:description" content="Self-developed offline English voice AI studio featuring local NLP analysis, dialogue memory, creative text generation, and real-time voice synthesis." />
+  <script>
+    (function () {
+      try {
+        var desc = Object.getOwnPropertyDescriptor(window, "fetch");
+        if (desc && typeof desc.get === "function" && !desc.set && desc.configurable) {
+          var origGet = desc.get;
+          Object.defineProperty(window, "fetch", {
+            configurable: true,
+            enumerable: desc.enumerable,
+            get: function () { return origGet.call(window); },
+            set: function () { /* Ignore third-party extension overwrites of getter-only fetch */ }
+          });
+        }
+      } catch (_) {}
+      window.addEventListener("error", function (ev) {
+        var src = (ev && ev.filename) || "";
+        var msg = (ev && ev.message) || "";
+        if (
+          (src.indexOf("chrome-extension://") === 0 || src.indexOf("moz-extension://") === 0) &&
+          msg.indexOf("Cannot set property fetch") !== -1
+        ) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+        }
+      }, true);
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />

@@ -92,7 +92,7 @@ export async function initFirebaseHistory() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
     try {
-      const res = await fetch('/firebase-applet-config.json');
+      const res = await fetch('/api/firebase-config');
       if (!res.ok) return { ready: false, reason: 'Firebase config unavailable' };
       const cfg = await res.json();
       if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.firestoreDatabaseId) {

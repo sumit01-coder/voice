@@ -4,7 +4,10 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { loadLocalEnvFile, resolveFirebaseClientConfig } from './src/sva/envConfig';
 import { SVAPipeline } from './src/sva/pipeline';
+
+loadLocalEnvFile();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -19,8 +22,17 @@ app.get(['/', '/index.html'], (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
 
-app.get('/firebase-applet-config.json', (_req, res) => {
-  res.sendFile(path.join(__dirname, 'firebase-applet-config.json'));
+app.get('/api/firebase-config', (_req, res) => {
+  const cfg = resolveFirebaseClientConfig(
+    process.env,
+    path.join(__dirname, 'firebase-applet-config.json'),
+  );
+  if (!cfg) {
+    res.status(404).json({ error: 'Firebase configuration not set' });
+    return;
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(cfg);
 });
 
 app.get('/api/status', (_req, res) => {
