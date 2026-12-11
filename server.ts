@@ -11,12 +11,16 @@ const __dirname = path.dirname(__filename);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const app = express();
-const pipeline = new SVAPipeline(6);
+const pipeline = new SVAPipeline(40);
 
 app.use(express.json({ limit: '1mb' }));
 
 app.get(['/', '/index.html'], (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+});
+
+app.get('/firebase-applet-config.json', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'firebase-applet-config.json'));
 });
 
 app.get('/api/status', (_req, res) => {
@@ -98,6 +102,27 @@ app.post(
     }
   },
 );
+
+app.post('/api/history/sync', (req, res) => {
+  const rawTurns = Array.isArray(req.body?.turns) ? req.body.turns : [];
+  const validTurns: Array<{ role: 'user' | 'assistant'; text: string }> = [];
+  for (const item of rawTurns.slice(-100)) {
+    if (
+      item &&
+      typeof item === 'object' &&
+      (item.role === 'user' || item.role === 'assistant') &&
+      typeof item.text === 'string' &&
+      item.text.trim().length > 0
+    ) {
+      validTurns.push({
+        role: item.role,
+        text: item.text.trim().slice(0, 4000),
+      });
+    }
+  }
+  const hydrated = pipeline.hydrateHistory(validTurns);
+  res.json({ hydrated });
+});
 
 app.post('/api/clear', (_req, res) => {
   pipeline.clear();

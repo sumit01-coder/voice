@@ -39,7 +39,7 @@ export class SVAPipeline {
   lastAnalysis: NLPAnalysis | null = null;
   latestWav: Buffer | null = null;
 
-  constructor(maxTurns = 6) {
+  constructor(maxTurns = 40) {
     this.memory = new ConversationMemory(maxTurns);
     this.nlp = new SVANLPAnalyzer();
     this.dialogue = new DialogueManager(this.nlp);
@@ -183,6 +183,24 @@ export class SVAPipeline {
       ...result,
       user: recognized,
     };
+  }
+
+  hydrateHistory(turns: Array<{ role: 'user' | 'assistant'; text: string }>): number {
+    this.clear();
+    const slice = turns.slice(-this.memory.maxTurns);
+    for (const turn of slice) {
+      const clean = turn.text.trim();
+      if (!clean) continue;
+      if (turn.role === 'user') {
+        const analysis = this.nlp.analyze(clean);
+        const names = analysis.entities.person_names;
+        if (names && names.length > 0) {
+          this.dialogue.userName = names[0];
+        }
+      }
+      this.memory.addTurn(turn.role, clean);
+    }
+    return this.memory.length;
   }
 
   clear(): void {

@@ -9,6 +9,11 @@ import { textToPhonemes, wordToPhonemes } from './phonemizer';
 import { SVAPipeline } from './pipeline';
 import { intToWords, normalizeForSpeech, ordinalToWords } from './textNormalizer';
 import { VoiceTurnController } from '../../public/voiceController.js';
+import {
+  ConversationHistoryStore,
+  deriveConversationTitle,
+  isValidEntityId,
+} from '../../public/historyStore.js';
 
 test('textNormalizer converts integers, ordinals, currency, percentages, and time', () => {
   assert.equal(intToWords(0), 'zero');
@@ -156,6 +161,108 @@ test('SVAPipeline processes text without synthetic buzz audio and supports clien
 
     pipeline.clear();
     assert.equal(pipeline.getStatus().turns, 0);
+  } finally {
+    if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
+  }
+});
+
+test('ConversationHistoryStore persists conversations, voice segments, search, rename, delete, and cloud merge', () => {
+  const backing = new Map<string, string>();
+  const mockStorage = {
+    getItem: (k: string) => backing.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      backing.set(k, v);
+    },
+  };
+
+  const store = new ConversationHistoryStore('test_history', mockStorage);
+  assert.equal(store.list().length, 0);
+  assert.equal(deriveConversationTitle('  Hello SVA how are you today  '), 'Hello SVA how are you today');
+
+  const conv1 = store.createConversation('My name is Alex', 1000);
+  assert.equal(isValidEntityId(conv1.id), true);
+  store.appendMessages(
+    conv1.id,
+    [
+      {
+        role: 'user',
+        text: 'Hello SVA what is 8 times 7',
+        metaText: '1 mid-pause · 1.5s pause',
+        audioMode: '',
+        segments: [
+          { text: 'Hello SVA', pauseBeforeMs: 0 },
+          { text: 'what is 8 times 7', pauseBeforeMs: 700 },
+        ],
+      },
+      {
+        role: 'assistant',
+        text: 'The answer is 56.',
+        metaText: 'NLP: math',
+        audioMode: 'browser_speech',
+      },
+    ],
+    1100,
+  );
+
+  const conv2 = store.createConversation('Tell me a joke', 2000);
+  store.appendMessages(
+    conv2.id,
+    [
+      { role: 'user', text: 'Tell me a joke', metaText: '', audioMode: '' },
+      { role: 'assistant', text: 'Why do programmers prefer dark mode?', metaText: '', audioMode: 'browser_speech' },
+    ],
+    2100,
+  );
+
+  // Reload from mockStorage to confirm persistence across reloads
+  const reloaded = new ConversationHistoryStore('test_history', mockStorage);
+  assert.equal(reloaded.list().length, 2);
+  assert.equal(reloaded.list('dark mode').length, 1);
+  assert.equal(reloaded.list('dark mode')[0].id, conv2.id);
+
+  // Voice segments preserved intact
+  const restoredConv1 = reloaded.get(conv1.id);
+  assert.equal(restoredConv1?.messages[0].segments?.length, 2);
+  assert.equal(restoredConv1?.messages[0].segments?.[1].pauseBeforeMs, 700);
+
+  // Rename and merge remote cloud summary
+  reloaded.rename(conv1.id, 'Math & Voice Chat', 3000);
+  assert.equal(reloaded.get(conv1.id)?.title, 'Math & Voice Chat');
+
+  reloaded.mergeRemoteConversations([
+    {
+      id: 'conv_remote_1',
+      title: 'Cloud Synced Chat',
+      preview: 'Synced from another device',
+      messageCount: 4,
+      createdAtMs: 4000,
+      updatedAtMs: 4500,
+    },
+  ]);
+  assert.equal(reloaded.list().length, 3);
+  assert.equal(reloaded.list()[0].id, 'conv_remote_1');
+
+  // Delete conversation
+  assert.equal(reloaded.delete(conv2.id), true);
+  assert.equal(reloaded.list().length, 2);
+});
+
+test('SVAPipeline.hydrateHistory restores conversation memory and remembered user name', async () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  try {
+    const pipeline = new SVAPipeline(40);
+    const hydrated = pipeline.hydrateHistory([
+      { role: 'user', text: 'My name is Maya' },
+      { role: 'assistant', text: 'Nice to meet you, Maya!' },
+      { role: 'user', text: 'My favorite color is emerald' },
+      { role: 'assistant', text: 'Got it! I will remember that your favorite color is emerald.' },
+    ]);
+    assert.equal(hydrated, 4);
+    assert.equal(pipeline.dialogue.userName, 'Maya');
+
+    const greetRes = await pipeline.processText('Hello');
+    assert.match(greetRes.assistant, /Maya/);
   } finally {
     if (prevKey !== undefined) process.env.GEMINI_API_KEY = prevKey;
   }

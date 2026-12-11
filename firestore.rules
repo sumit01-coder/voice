@@ -1,0 +1,166 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened global primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && ownerId == request.auth.uid;
+    }
+
+    // Validation Blueprint — Conversation (synchronized with firebase-blueprint.json)
+    function isValidConversation(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'preview', 'messageCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'preview', 'messageCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.preview is string
+        && data.preview.size() <= 300
+        && data.messageCount is int
+        && data.messageCount >= 0
+        && data.messageCount <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Total Array Guarding for optional voice pause segments
+    function isValidSegmentsField(data) {
+      return !('segments' in data)
+        || (data.segments is list
+          && data.segments.size() <= 25
+          && (data.segments.size() == 0
+            || (data.segments[0] is map
+              && data.segments[0].keys().hasOnly(['text', 'pauseBeforeMs'])
+              && data.segments[0].text is string
+              && data.segments[0].text.size() <= 1000
+              && data.segments[0].pauseBeforeMs is number
+              && data.segments[0].pauseBeforeMs >= 0
+              && data.segments[0].pauseBeforeMs <= 600000)));
+    }
+
+    // Validation Blueprint — Message (synchronized with firebase-blueprint.json)
+    function isValidMessage(data, conversationId) {
+      return data.keys().hasAll(['ownerId', 'conversationId', 'role', 'text', 'metaText', 'audioMode', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'conversationId', 'role', 'text', 'metaText', 'audioMode', 'segments', 'createdAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.conversationId)
+        && data.conversationId == conversationId
+        && data.role is string
+        && (data.role == 'user' || data.role == 'assistant')
+        && data.text is string
+        && data.text.size() >= 1
+        && data.text.size() <= 4000
+        && data.metaText is string
+        && data.metaText.size() <= 200
+        && data.audioMode is string
+        && (data.audioMode == '' || data.audioMode == 'browser_speech' || data.audioMode == 'neural_wav')
+        && isValidSegmentsField(data)
+        && data.createdAt is timestamp;
+    }
+
+    // Master Gate + Atomicity Guarantee for parent Conversation
+    function isParentConversationOwner(conversationId) {
+      return exists(/databases/$(database)/documents/conversations/$(conversationId))
+        && get(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+    }
+
+    function isParentConversationOwnerAfter(conversationId) {
+      return existsAfter(/databases/$(database)/documents/conversations/$(conversationId))
+        && getAfter(/databases/$(database)/documents/conversations/$(conversationId)).data.ownerId == request.auth.uid;
+    }
+
+    match /conversations/{conversationId} {
+      allow get: if isSignedIn()
+        && isValidId(conversationId)
+        && isOwner(existing().ownerId);
+
+      // Secure List Query — enforces ownership directly on resource.data
+      allow list: if isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(conversationId)
+        && isValidConversation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      // Action-Based Update Pattern with Validation Blueprint first
+      allow update: if isVerifiedUser()
+        && isValidId(conversationId)
+        && isValidConversation(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Rename conversation
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'updatedAt'])
+          // Action: Append turn metadata
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'preview', 'messageCount', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(conversationId)
+        && existing().ownerId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && isParentConversationOwner(conversationId);
+
+        // Bound parent ownership + resource ownership check
+        allow list: if isSignedIn()
+          && isValidId(conversationId)
+          && existing().ownerId == request.auth.uid
+          && isParentConversationOwner(conversationId);
+
+        // Atomicity Guarantee supports both batched create (conv + msg) and appending
+        allow create: if isVerifiedUser()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), conversationId)
+          && incoming().createdAt == request.time
+          && isParentConversationOwnerAfter(conversationId);
+
+        // Messages are immutable history records
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(conversationId)
+          && isValidId(messageId)
+          && existing().ownerId == request.auth.uid
+          && isParentConversationOwner(conversationId);
+      }
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A saved SVA Studio voice and text conversation thread owned by a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the conversation owner."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Human-readable conversation title."
+        },
+        "preview": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Short preview snippet of the latest turn."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of saved turns in the conversation (0 to 10000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the conversation was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the conversation was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "preview",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "An immutable user or assistant turn stored inside a conversation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the conversation owner."
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent conversation document ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Speaker role for the turn."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "Spoken or typed text content of the message."
+        },
+        "metaText": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Optional voice pause or NLP latency metadata header."
+        },
+        "audioMode": {
+          "type": "string",
+          "enum": ["", "browser_speech", "neural_wav"],
+          "description": "Voice synthesis mode used for assistant turns."
+        },
+        "segments": {
+          "type": "array",
+          "description": "Optional bounded list (max 25) of spoken voice segments with pauseBeforeMs."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was recorded."
+        }
+      },
+      "required": [
+        "ownerId",
+        "conversationId",
+        "role",
+        "text",
+        "metaText",
+        "audioMode",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/conversations/{conversationId}": {
+      "schema": {
+        "$ref": "#/entities/Conversation"
+      },
+      "description": "Top-level collection of user-owned conversation threads."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/Message"
+      },
+      "description": "Subcollection of immutable conversation turns belonging to a parent conversation."
+    }
+  }
+}
